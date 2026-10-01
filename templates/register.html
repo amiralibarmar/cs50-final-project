@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Register
+{% endblock %}
+
+{% block main %}
+    <form class="auth-form" action="/register" method="POST">
+        <input class="form-input" type="text" name="name" autocomplete="off" autofocus required placeholder="Name">
+        <input class="form-input" type="email" name="email" autocomplete="off" required placeholder="Email">
+        <input class="form-input" type="text" name="username" autocomplete="off" required placeholder="Username">
+        <input class="form-input" type="password" name="password" autocomplete="off" required placeholder="Password" minlength="8">
+        <input class="form-input" type="password" name="confirmation" autocomplete="off" required placeholder="confirm" minlength="8">
+
+        <button class="btn" type="submit">Register</button>
+    </form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Error
+{% endblock %}
+
+{% block main %}
+    <div class="error-box">
+        <h1>Error {{code}}</h1>
+        <p>{{message}}</p>
+    </div>
+{% endblock %}

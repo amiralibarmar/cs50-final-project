@@ -1,0 +1,276 @@
+from cs50 import SQL
+from flask import Flask, flash, redirect, render_template, request, session
+from flask_session import Session
+from werkzeug.security import check_password_hash, generate_password_hash
+from helpers import login_required, error
+from calendar import day_abbr
+from datetime import datetime, date, timedelta
+
+app = Flask(__name__)
+app.config["SESSION_PERMANENT"] = False
+app.config["SESSION_TYPE"] = "filesystem"
+Session(app)
+
+db = SQL("sqlite:///habits.db")
+db.execute("PRAGMA foreign_keys = ON")
+
+@app.after_request
+def after_request(response):
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Expires"] = 0
+    response.headers["Pragma"] = "no-cache"
+    return response
+
+@app.route("/login", methods=["POST", "GET"])
+def login():
+    session.clear()
+    
+    if request.method == "POST":
+        username_email = request.form.get("username-email")
+        password = request.form.get("password")
+        
+        if not username_email:
+            return error("Username is missing", 400)
+        if not password:
+            return error("Password is missing", 400)
+        
+        rows = db.execute("SELECT * FROM users WHERE username = ? OR email = ?", username_email, username_email)
+        
+        if len(rows) != 1 or not check_password_hash(rows[0]["hash"], password):
+            return error("Invalid username and/or password", 400)
+        
+        session["user_id"] = rows[0]["id"]
+        
+        return redirect("/")
+    
+    else:
+        return render_template("login.html")
+
+@app.route("/register", methods=["POST", "GET"])
+def register():
+    if request.method == "POST":
+        name = request.form.get("name")
+        email = request.form.get("email")
+        username = request.form.get("username")
+        password = request.form.get("password")
+        confirmation = request.form.get("confirmation")
+        
+        if not name:
+            return error("Must provide your name", 400)
+        if not email:
+            return error("Must provide your email", 400)
+        if not username:
+            return error("Must provide your username", 400)
+        if not password:
+            return error("Must provide your password", 400)
+        if not confirmation:
+            return error("Must provide your confirmation", 400)
+        if password != confirmation:
+            return error("Passwords must match", 400)
+        if len(password) < 8:
+            return error("Password must be at least 8 characters", 400)
+        
+        rows_username = db.execute("SELECT * FROM users WHERE username = ?", username)
+        
+        if len(rows_username) != 0:
+            return error("Username is taken", 400)
+        
+        rows_email =  db.execute("SELECT * FROM users WHERE email = ?", email)
+        
+        if len(rows_email) != 0:
+            return error("An account with this email already exists", 400)
+        
+        hash = generate_password_hash(password)
+        db.execute("INSERT INTO users (name, email, username, hash) VALUES (?, ?, ?, ?)", name, email, username, hash)
+        
+        user_id = db.execute("SELECT id FROM users WHERE username = ?", username)[0]["id"]
+        session["user_id"] = user_id
+        
+        flash("Registered successfully")
+        return redirect("/")
+
+    else:
+        return render_template("register.html")
+
+@app.route("/")
+@login_required
+def index():
+    user_id = session["user_id"]
+    goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ?", user_id)
+    habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
+    habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                user_id)
+    habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                    user_id)
+    
+    habit_days = {}
+    for row in habit_days_rows:
+        if row["habit_id"] not in habit_days:
+            habit_days[row["habit_id"]] = []
+        habit_days[row["habit_id"]].append(row["weekday"])
+    
+    goal_habits = {}
+    for row in habit_rows:
+        if row["goal_id"]:
+            if row["goal_id"] not in goal_habits:
+                goal_habits[row["goal_id"]] = []
+            goal_habits[row["goal_id"]].append(row)
+    
+    goal_progress = {}
+    
+    for row in goal_rows:
+        expected = 0
+        actual = 0
+        habit_ids = goal_habits.get(row["id"], [])
+        
+        for habit in habit_ids:
+            weekdays = habit_days.get(habit["id"], [])
+            start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
+            today = date.today()
+            num_days = (today - start).days
+            
+            for i in range(num_days):
+                day = start + timedelta(days=i)
+                if day.weekday() in weekdays:
+                    expected += 1
+            
+            for log in habit_logs_rows:
+                if log["habit_id"] == habit["id"]:
+                    actual += 1
+        
+        if expected > 0:
+            percent = (actual / expected * 100)
+        else:
+            percent = 0
+        
+        goal_progress[row["id"]] = percent
+    
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+    week_dates = [monday + timedelta(days=i) for i in range(7)]
+    habit_week = {}
+    
+    for habit_list in goal_habits.values():
+        for habit in habit_list:
+            statuses = []
+            days = habit_days.get(habit["id"], [])
+            for day in week_dates:
+                if day.weekday() not in days:
+                    statuses.append("off")
+                    continue
+                else:
+                    for row in habit_logs_rows:
+                        if row["habit_id"] == habit["id"] and row["date"] == day.strftime("%Y-%m-%d"):
+                            statuses.append("done")
+                            break
+                    else:
+                        statuses.append("missed")
+            habit_week[habit["id"]] = statuses
+    
+    return render_template("index.html", goal_rows=goal_rows, habit_rows=habit_rows, goal_habits=goal_habits, goal_progress=goal_progress, day_abbr=day_abbr, habit_week=habit_week)
+
+
+
+@app.route("/habit", methods=["GET", "POST"])
+@login_required
+def habit():
+    if request.method == "POST":
+        user_id = session["user_id"]
+        if request.form.get("remove"):
+            habit_id = request.form.get("remove")
+            db.execute("DELETE FROM habits WHERE habits.id = ? AND habits.user_id = ?", habit_id, user_id)
+            return redirect("/habit")
+        
+        elif request.form.get("add"):
+            habit_name = request.form.get("habit_name")
+            goal_id = request.form.get("goal_id")
+            weekdays = request.form.getlist("weekdays")
+            
+            if not habit_name:
+                return error("Must provide a name for habit", 400)
+            if not weekdays:
+                return error("rooz haye marboot be in habit ro moshakhas knid", 400)
+            if not goal_id:
+                goal_id = None
+            
+            new_habit_id = db.execute("INSERT INTO habits (user_id, goal_id, name) VALUES (?, ?, ?)", user_id, goal_id, habit_name)
+            for day in weekdays:
+                db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", new_habit_id, day)
+            
+            return redirect("/habit")
+        
+    else:
+        user_id = session["user_id"]
+        rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
+                            user_id)
+        goals = db.execute("SELECT name, id FROM goals WHERE user_id = ?",
+                            user_id)
+        habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                    user_id)
+        habit_days = {}
+        for row in habit_days_rows:
+            if row["habit_id"] not in habit_days:
+                habit_days[row["habit_id"]] = []
+            habit_days[row["habit_id"]].append(row["weekday"])
+        
+        return render_template("habit.html", rows=rows, goals=goals, habit_days=habit_days, day_names=day_abbr)
+
+
+@app.route("/goal", methods=["GET", "POST"])
+@login_required
+def goal():
+    if request.method == "POST":
+        pass
+    
+    else:
+        user_id = session["user_id"]
+        habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
+        goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ?", user_id)
+        habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                    user_id)
+        habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                    user_id)
+        
+        goal_habits = {}
+        for row in habit_rows:
+            if row["goal_id"]:
+                if row["goal_id"] not in goal_habits:
+                    goal_habits[row["goal_id"]] = []
+                goal_habits[row["goal_id"]].append(row)
+        
+        habit_days = {}
+        for row in habit_days_rows:
+            if row["habit_id"] not in habit_days:
+                habit_days[row["habit_id"]] = []
+            habit_days[row["habit_id"]].append(row["weekday"])
+        
+        goal_progress = {}
+            
+        for row in goal_rows:
+            expected = 0
+            actual = 0
+            habit_ids = goal_habits.get(row["id"], [])
+            
+            for habit in habit_ids:
+                weekdays = habit_days.get(habit["id"], [])
+                start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
+                today = date.today()
+                num_days = (today - start).days
+                
+                for i in range(num_days):
+                    day = start + timedelta(days=i)
+                    if day.weekday() in weekdays:
+                        expected += 1
+                
+                for log in habit_logs_rows:
+                    if log["habit_id"] == habit["id"]:
+                        actual += 1
+            
+            if expected > 0:
+                percent = (actual / expected * 100)
+            else:
+                percent = 0
+            
+            goal_progress[row["id"]] = percent
+        
+        return render_template("goal.html", goals=goal_rows, goal_habits=goal_habits, goal_progress=goal_progress)

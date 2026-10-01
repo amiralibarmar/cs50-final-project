@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} - Habit Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+    <header class="site-header">
+        <div class="site-name">
+            <a href="/">Habit Tracker</a>
+        </div>
+        <nav class="site-nav">
+            {% if session.user_id %}
+                <a href="/habit">Habit</a>
+                <a href="/goal">Goal</a>
+                <a href="/day">Today</a>
+                <a href="/profile">Profile</a>
+                <a href="/report">Report</a>
+            {% else %}
+                <a href="/login">Login</a>
+                <a href="/register">Register</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="site-main">
+        {% block main %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <p>&copy; Habit Tracker</p>
+    </footer>
+
+    {% block script %}{% endblock %}
+
+</body>
+</html>

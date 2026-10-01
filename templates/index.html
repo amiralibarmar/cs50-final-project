@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Index
+{% endblock %}
+
+{% block main %}
+    <div class="index-page">
+        <section class="index-main">
+            <div class="index-block goal-preview">
+                <h2><a href="/goal">Goals</a></h2>
+                <div class="goal-cards">
+                    {% for row in goal_rows %}
+                    <div class="goal-card">
+                        <h3>{{ row["name"] }}</h3>
+                        <div class="goal-meta">
+                            <span class="habit-count">{{ goal_habits.get(row['id'], [])|length }} habits</span>
+                            <span class="goal-percent">{{ goal_progress[row['id']]|round }}%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: {{ goal_progress[row['id']] }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="index-block">
+                <h2>This Week</h2>
+                <table class="week-grid">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            {% for day in day_abbr %}
+                            <th>{{ day }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for habits_list in goal_habits.values() %}
+                            {% for habit in habits_list %}
+                            <tr>
+                                <td>{{ habit["name"] }}</td>
+                                {% for status in habit_week[habit["id"]] %}
+                                <td class="cell-{{ status }}">{% if status == "off" %}off{% endif %}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="index-habits">
+            <h2><a href="/habit">Habits</a></h2>
+            <div class="habit-cards">
+                {% for row in habit_rows %}
+                <div class="habit-card-mini">{{ row["name"] }}</div>
+                {% endfor %}
+            </div>
+        </aside>
+    </div>
+{% endblock %}
+
+{% block script %}
+
+{% endblock %}

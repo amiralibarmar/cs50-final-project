@@ -1,0 +1,101 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Habits
+{% endblock %}
+
+{% block main %}
+    <div class="habit-page">
+        <section class="habit-list">
+            <h2>Your Habits</h2>
+            <table class="habit-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Goal</th>
+                        <th>Weekdays</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <td>
+                            {{ row["habit_name"] }}
+                        </td>
+
+                        <td>
+                            {% if row["goal_name"] %}
+                                <span class="tag">{{ row["goal_name"] }}</span>
+                            {% else %}
+                                <span class="no-goal">None</span>
+                            {% endif %}
+
+                        </td>
+
+                        <td class="weekday-cell">
+                            {% for day in habit_days[row['id']] %}
+                            <span class="day-badge">{{ day_names[day] }}</span>
+                            {% endfor %}
+                        </td>
+
+                        <td>
+                            <button type="button" class="btn btn-danger remove_button" data-habit-id="{{ row['id'] }}">Remove</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div id="confirm_popup" class="popup-overlay" hidden>
+                <div class="popup-box">
+                    <form action="/habit" method="POST">
+                        <input type="hidden" name="remove" value="" id="popup_habit_id">
+                        <p>Are you sure you want to delete this habit?</p>
+                        <div class="popup-actions">
+                            <button type="submit" class="btn btn-danger-solid">Yes, delete</button>
+                            <button type="button" id="confirm_no" class="btn btn-secondary">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <aside class="habit-form-wrap">
+            <form action="/habit" method="POST" class="habit-form">
+                <h2>Add Habit</h2>
+                <input type="hidden" name="add" value="add">
+                <input class="form-input" type="text" name="habit_name" required placeholder="Habit name" autocomplete="off">
+                <select class="form-input" name="goal_id">
+                    <option value="" selected>No Goal</option>
+                    {% for goal in goals %}
+                    <option value="{{ goal['id'] }}">{{ goal['name'] }}</option>
+                    {% endfor %}
+                </select>
+                <div class="weekday-picker">
+                    <label class="weekday-option"><input type="checkbox" name="weekdays" value="0"> MON</label>
+                    <label class="weekday-option"><input type="checkbox" name="weekdays" value="1"> TUE</label>
+                    <label class="weekday-option"><input type="checkbox" name="weekdays" value="2"> WED</label>
+                    <label class="weekday-option"><input type="checkbox" name="weekdays" value="3"> THU</label>
+                    <label class="weekday-option"><input type="checkbox" name="weekdays" value="4"> FRI</label>
+                    <label class="weekday-option"><input type="checkbox" name="weekdays" value="5"> SAT</label>
+                    <label class="weekday-option"><input type="checkbox" name="weekdays" value="6"> SUN</label>
+                </div>
+                <button type="submit" class="btn">Add Habit</button>
+            </form>
+        </aside>
+    </div>
+{% endblock %}
+
+{% block script %}
+    <script>
+        document.querySelectorAll(".remove_button").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                document.getElementById("popup_habit_id").value = btn.dataset.habitId;
+                document.getElementById("confirm_popup").hidden = false;
+            });
+        });
+        document.getElementById("confirm_no").addEventListener("click", function () {
+            document.getElementById("confirm_popup").hidden = true;
+        });
+    </script>
+{% endblock %}

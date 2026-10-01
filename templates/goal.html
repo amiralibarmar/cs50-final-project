@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Goal
+{% endblock %}
+
+{% block main %}
+    <div class="goal-page">
+        <section class="goal-list">
+            <div>
+                <h2>Goals</h2>
+                <div class="goal-items">
+                    {% for row in goals %}
+                        <div class="goal-item">
+                            <h3>{{ row["name"] }}</h3>
+                            <p class="goal-info">Deadline: {{ row["deadline"] }}</p>
+                            <p class="goal-info">Status: {{ row["status"] }}</p>
+                            <ul class="goal-habit-list">
+                                {% for habit in goal_habits.get(row["id"], []) %}
+                                    <li>{{ habit["name"] }}</li>
+                                {% endfor %}
+                            </ul>
+                            <div class="goal-meta">
+                                <span class="goal-percent">{{ goal_progress[row['id']]|round }}%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width: {{ goal_progress[row['id']] }}%;"></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <aside class="goal-form-wrap">
+            <form action="/goal" method="POST" class="goal-form">
+                <h2>Add Goal</h2>
+                <input type="hidden" value="add" name="add">
+                <input class="form-input" type="text" required name="goal_name" placeholder="Goal name" autocomplete="off">
+                <input class="form-input" type="date" name="deadline" required placeholder="Deadline">
+                <p>Please add 3 habits related to this goal</p>
+                {% for i in range(3) %}
+                    <input class="form-input" type="text" name="habit{{ i }}" required placeholder="Habit name" autocomplete="off">
+                    <div class="weekday-picker">
+                        <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="0"> MON</label>
+                        <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="1"> TUE</label>
+                        <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="2"> WED</label>
+                        <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="3"> THU</label>
+                        <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="4"> FRI</label>
+                        <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="5"> SAT</label>
+                        <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="6"> SUN</label>
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn">Add Goal</button>
+            </form>
+        </aside>
+    </div>
+{% endblock %}
+
+{% block script %}
+
+{% endblock %}

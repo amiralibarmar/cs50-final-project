@@ -1,0 +1,582 @@
+:root {
+    --color-bg: #f7f6f3;
+    --color-surface: #ffffff;
+    --color-accent: #5b8def;
+    --color-text: #2b2b2b;
+    --color-muted: #8a8a86;
+    --color-border: #e3e1dd;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Header */
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.site-name a {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.site-nav {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.site-nav a {
+    color: var(--color-accent);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.site-nav a:hover {
+    text-decoration: underline;
+}
+
+/* Main content */
+.site-main {
+    flex: 1;
+    padding: 2rem;
+}
+
+/* Footer */
+.site-footer {
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    border-top: 1px solid var(--color-border);
+}
+
+/* Auth forms (login/register) */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 320px;
+    margin: 2rem auto;
+    background-color: var(--color-surface);
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.form-input {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-size: 1rem;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+}
+
+.btn {
+    padding: 0.6rem 0.75rem;
+    border: none;
+    border-radius: 6px;
+    background-color: var(--color-accent);
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn:hover {
+    opacity: 0.9;
+}
+
+/* Error page */
+.error-box {
+    max-width: 400px;
+    margin: 2rem auto;
+    text-align: center;
+    background-color: var(--color-surface);
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.error-box h1 {
+    font-size: 1.5rem;
+    color: #d9534f;
+    margin-bottom: 0.5rem;
+}
+
+/* Habit page layout */
+.habit-page {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2rem;
+    max-width: 1100px;
+    margin: 2rem auto 0 auto;
+}
+
+/* Habit list */
+.habit-list {
+    width: 75%;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.habit-list h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.habit-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.habit-table th {
+    text-align: left;
+    padding: 0.5rem 0.75rem 0.75rem 0.75rem;
+    border-bottom: 2px solid var(--color-border);
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.habit-table td {
+    padding: 0.9rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.habit-table tr:last-child td {
+    border-bottom: none;
+}
+
+.habit-table tbody tr:hover {
+    background-color: var(--color-bg);
+}
+
+.tag {
+    display: inline-block;
+    margin-left: 0.6rem;
+    padding: 0.2rem 0.65rem;
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+}
+
+.btn-danger {
+    background-color: transparent;
+    color: #c0554f;
+    border: 1px solid #e3cfcd;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+}
+
+.btn-danger:hover {
+    background-color: #fbeceb;
+    opacity: 1;
+}
+
+/* Habit form */
+.habit-form-wrap {
+    width: 25%;
+}
+
+.habit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background-color: var(--color-surface);
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.habit-form h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.weekday-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.9rem;
+    padding: 0.25rem 0;
+}
+
+.weekday-option {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+}
+
+/* Confirm popup */
+.popup-overlay[hidden] {
+    display: none;
+}
+
+.popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.popup-box {
+    background-color: var(--color-surface);
+    border-radius: 10px;
+    padding: 1.5rem;
+    max-width: 320px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.popup-box p {
+    margin-bottom: 1.25rem;
+    font-size: 0.95rem;
+}
+
+.popup-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.btn-danger-solid {
+    background-color: #c0554f;
+}
+
+.btn-secondary {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+}
+
+.weekday-cell {
+    white-space: nowrap;
+}
+
+.day-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    margin-right: 0.25rem;
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-size: 0.7rem;
+    color: var(--color-muted);
+}
+
+.no-goal {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    font-style: italic;
+}
+
+/* Index page layout */
+.index-page {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 2rem;
+    max-width: 1100px;
+    margin: 2rem auto 0 auto;
+}
+
+.index-main {
+    width: 75%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.index-block {
+    background-color: var(--color-surface);
+    border: 1px dashed var(--color-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    min-height: 150px;
+}
+
+.index-habits {
+    width: 25%;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.index-habits h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.index-habits h2 a,
+.goal-preview h2 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.habit-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.habit-card-mini {
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    font-size: 0.9rem;
+}
+
+/* Goal preview cards (index page) */
+.goal-preview h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.goal-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.goal-card {
+    flex: 1;
+    min-width: 180px;
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.goal-card h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.goal-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.goal-card .habit-count {
+    font-size: 0.8rem;
+    color: var(--color-muted);
+}
+
+.goal-percent {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-accent);
+}
+
+.progress-track {
+    width: 100%;
+    height: 14px;
+    background-color: var(--color-border);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: var(--color-accent);
+    border-radius: 999px;
+}
+
+/* Weekly grid (index page) */
+.week-grid {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px;
+    table-layout: fixed;
+    margin-top: 0.75rem;
+}
+
+.week-grid th {
+    font-weight: 500;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    text-transform: uppercase;
+    padding: 0.3rem;
+}
+
+.week-grid th:first-child,
+.week-grid td:first-child {
+    width: 130px;
+}
+
+.week-grid td:first-child {
+    text-align: left;
+    font-size: 0.9rem;
+    padding-right: 0.75rem;
+}
+
+.week-grid .cell-off,
+.week-grid .cell-done,
+.week-grid .cell-missed {
+    height: 34px;
+    line-height: 34px;
+    border-radius: 8px;
+    font-size: 0.65rem;
+    text-align: center;
+}
+
+.week-grid .cell-off {
+    background-color: var(--color-bg);
+    border: 1px dashed var(--color-border);
+    color: var(--color-muted);
+}
+
+.week-grid .cell-done {
+    background-color: #4caf50;
+}
+
+.week-grid .cell-missed {
+    background-color: #e57373;
+}
+
+/* Goal page layout */
+.goal-page {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2rem;
+    max-width: 1100px;
+    margin: 2rem auto 0 auto;
+}
+
+.goal-list {
+    width: 75%;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    min-height: 150px;
+}
+
+.goal-form-wrap {
+    width: 25%;
+}
+
+.goal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background-color: var(--color-surface);
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.goal-form h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.goal-form .weekday-picker {
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px dashed var(--color-border);
+}
+
+.goal-form p {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+/* Goal list (goal page) */
+.goal-list h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.goal-items {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.goal-item {
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.goal-item h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.goal-info {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    margin-bottom: 0.25rem;
+}
+
+.goal-habit-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0.75rem 0;
+}
+
+.goal-habit-list li {
+    font-size: 0.8rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+}
