@@ -26,7 +26,7 @@ def login():
     session.clear()
     
     if request.method == "POST":
-        username_email = request.form.get("username-email")
+        username_email = request.form.get("username_email")
         password = request.form.get("password")
         
         if not username_email:

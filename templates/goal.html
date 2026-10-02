@@ -12,6 +12,11 @@
                 <div class="goal-items">
                     {% for row in goals %}
                         <div class="goal-item">
+                            <button type="button" class="goal-menu-btn">&vellip;</button>
+                            <div class="goal-menu" hidden>
+                                <button type="button" class="goal-extend-btn" data-goal-id="{{ row['id'] }}">Extend Deadline</button>
+                                <button type="button" class="goal-delete-btn" data-goal-id="{{ row['id'] }}">Delete</button>
+                            </div>
                             <h3>{{ row["name"] }}</h3>
                             <p class="goal-info">Deadline: {{ row["deadline"] }}</p>
                             <p class="goal-info">Status: {{ row["status"] }}</p>
@@ -28,6 +33,32 @@
                             </div>
                         </div>
                     {% endfor %}
+                </div>
+            </div>
+            <div id="confirm-popup" class="popup-overlay" hidden>
+                <div class="popup-box">
+                    <form action="/goal" method="POST">
+                        <input type="hidden" name="remove" value="" id="popup-goal-id">
+                        <p>Are you sure you want to delete this goal?</p>
+                        <div class="popup-actions">
+                            <button type="submit" class="btn btn-danger-solid">Yes, delete</button>
+                            <button type="button" id="confirm-no" class="btn btn-secondary">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div id="deadline-extend-popup" class="popup-overlay" hidden>
+                <div class="popup-box">
+                    <form action="/goal" method="POST">
+                        <input type="hidden" name="extend" value="" id="extend-deadline-goal-id">
+                        <p>Set new deadline</p>
+                        <input type="date" name="extend_deadline" class="form-input" required>
+                        <div class="popup-actions">
+                            <button type="submit" class="btn">Confirm</button>
+                            <button type="button" id="deadline-extend-cancel" class="btn btn-secondary">Cancel</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </section>
@@ -58,5 +89,38 @@
 {% endblock %}
 
 {% block script %}
+    <script>
+        document.querySelectorAll(".goal-menu-btn").forEach(function (btn) {
+            btn.addEventListener("click", function (event) {
+                let menu = btn.nextElementSibling;
+                menu.hidden = !menu.hidden;
+                event.stopPropagation();
+            });
+        });
+        document.addEventListener("click", function () {
+            document.querySelectorAll(".goal-menu").forEach(function (menu) {
+                menu.hidden = true;
+            });
+        });
+        
+        document.querySelectorAll(".goal-delete-btn").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                document.getElementById("popup-goal-id").value = btn.dataset.goalId;
+                document.getElementById("confirm-popup").hidden = false;
+            });
+        });
+        document.getElementById("confirm-no").addEventListener("click", function () {
+            document.getElementById("confirm-popup").hidden = true;
+        });
 
+        document.querySelectorAll(".goal-extend-btn").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                document.getElementById("extend-deadline-goal-id").value = btn.dataset.goalId;
+                document.getElementById("deadline-extend-popup").hidden = false;
+            });
+        });
+        document.getElementById("deadline-extend-cancel").addEventListener("click", function () {
+            document.getElementById("deadline-extend-popup").hidden = true;
+        });
+    </script>
 {% endblock %}

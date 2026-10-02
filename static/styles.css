@@ -547,6 +547,7 @@ body {
 }
 
 .goal-item {
+    position: relative;
     background-color: var(--color-bg);
     border: 1px solid var(--color-border);
     border-radius: 8px;
@@ -579,4 +580,74 @@ body {
     border: 1px solid var(--color-border);
     border-radius: 999px;
     padding: 0.25rem 0.75rem;
+}
+
+/* Goal card menu (three dots) */
+.goal-item h3 {
+    padding-right: 2rem;
+}
+
+.goal-menu-btn {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    border: none;
+    background-color: transparent;
+    color: var(--color-muted);
+    font-size: 1.3rem;
+    line-height: 1;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.goal-menu-btn:hover {
+    background-color: var(--color-border);
+    color: var(--color-text);
+}
+
+.goal-menu {
+    position: absolute;
+    top: 2.5rem;
+    right: 0.6rem;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 160px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.goal-menu[hidden] {
+    display: none;
+}
+
+.goal-menu button {
+    border: none;
+    background-color: transparent;
+    text-align: left;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.goal-menu button:hover {
+    background-color: var(--color-bg);
+}
+
+.goal-menu .goal-delete-btn {
+    color: #c0554f;
+}
+
+.goal-menu .goal-delete-btn:hover {
+    background-color: #fbeceb;
+}
+
+.popup-box .form-input {
+    width: 100%;
+    margin-bottom: 1.25rem;
 }
