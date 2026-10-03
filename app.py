@@ -220,7 +220,40 @@ def habit():
 @login_required
 def goal():
     if request.method == "POST":
-        pass
+        user_id = session["user_id"]
+        
+        if request.form.get("delete"):
+            goal_id = request.form.get("delete")
+            db.execute("DELETE FROM habits WHERE user_id = ? AND goal_id = ?", user_id, goal_id)
+            db.execute("DELETE FROM goals WHERE user_id = ? AND goals.id = ?", user_id, goal_id)
+            return redirect("/goal")
+        
+        elif request.form.get("extend"):
+            # extend deadline
+            goal_id = request.form.get("extend")
+            new_date = request.form.get("new_date")
+            if not new_date:
+                return error("Must provide a new deadline", 400)
+        
+            try:
+                d = datetime.strptime(new_date, "%Y-%m-%d").date()
+            except ValueError:
+                return error("Invalid date", 400)
+            
+            rows = db.execute("SELECT deadline FROM goals WHERE user_id = ? AND goals.id = ?", user_id, goal_id)
+            if not rows:
+                return error("Goal not found", 404)
+            current_deadline = datetime.strptime(rows[0]["deadline"], "%Y-%m-%d").date()
+            
+            if d <= current_deadline or d <= date.today():
+                return error("New deadline must be after the current deadline and today", 400)
+            
+            db.execute("UPDATE goals SET deadline = ? WHERE user_id = ? AND goals.id = ?", new_date, user_id, goal_id)
+            return redirect("/goal")
+    
+        elif request.form.get("add"):
+            #add goal
+            pass
     
     else:
         user_id = session["user_id"]
