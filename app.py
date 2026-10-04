@@ -189,7 +189,7 @@ def habit():
             if not habit_name:
                 return error("Must provide a name for habit", 400)
             if not weekdays:
-                return error("rooz haye marboot be in habit ro moshakhas knid", 400)
+                return error("Must choose at least one day per week", 400)
             if not goal_id:
                 goal_id = None
             
@@ -229,7 +229,6 @@ def goal():
             return redirect("/goal")
         
         elif request.form.get("extend"):
-            # extend deadline
             goal_id = request.form.get("extend")
             new_date = request.form.get("new_date")
             if not new_date:
@@ -253,8 +252,46 @@ def goal():
     
         elif request.form.get("add"):
             #add goal
-            pass
+            goal_name = request.form.get("goal_name")
+            deadline = request.form.get("deadline")
+            habits = []
+            weekdays = []
+            
+            if not goal_name:
+                return error("Must provide a name for goal", 400)
+            if not deadline:
+                return error("Must provide a deadline for your goal", 400)
+            try:
+                d = datetime.strptime(deadline, "%Y-%m-%d").date()
+            except ValueError:
+                return error("Must provide a valid date", 400)
+            if d <= date.today():
+                return error("Deadline must be after today", 400)
     
+            for i in range(3):
+                habit = request.form.get(f"habit{i}")
+                if not habit:
+                    return error("Must provide a name for habit", 400)
+                habits.append(habit)
+                
+                weekday = request.form.getlist(f"weekdays{i}")
+                if not weekday:
+                    return error("Must choose at least one day per week", 400)
+                weekdays.append(weekday)
+                
+            today = date.today().strftime("%Y-%m-%d")
+            goal_count = db.execute("SELECT COUNT(*) AS count FROM goals WHERE user_id= ? AND deadline >= ?", user_id, today)[0]["count"]
+            if goal_count >= 2:
+                return error("You can only have 2 active goals", 400)
+            
+            goal_id = db.execute("INSERT INTO goals (user_id, name, deadline) VALUES (?, ?, ?)", user_id, goal_name, deadline)
+            for i in range(len(habits)):
+                habit_id = db.execute("INSERT INTO habits (user_id, goal_id, name) VALUES (?, ?, ?)", user_id, goal_id, habits[i])
+                for day in weekdays[i]:
+                    db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", habit_id, day)
+            
+            return redirect("/goal")
+
     else:
         user_id = session["user_id"]
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
