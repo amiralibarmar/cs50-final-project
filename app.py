@@ -291,7 +291,7 @@ def goal():
                     db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", habit_id, day)
             
             return redirect("/goal")
-
+    
     else:
         user_id = session["user_id"]
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
@@ -344,3 +344,24 @@ def goal():
             goal_progress[row["id"]] = percent
         
         return render_template("goal.html", goals=goal_rows, goal_habits=goal_habits, goal_progress=goal_progress)
+
+@app.route("/today", methods=["POST", "GET"])
+@login_required
+def today_page():
+    if request.method == "POST":
+        pass
+    
+    else:
+        user_id = session["user_id"]
+        day = date.today()
+        weekday_number = day.weekday()
+        today_date = day.strftime("%Y-%m-%d")
+        
+        habits = db.execute("SELECT habits.name, habits.id, habits.goal_id FROM habits JOIN habit_days ON habit_days.habit_id = habits.id WHERE  habits.user_id = ? AND habit_days.weekday = ?"
+                            , user_id, weekday_number)
+        habit_logs = db.execute("SELECT habit_logs.habit_id FROM habit_logs JOIN habits ON habits.id = habit_logs.habit_id WHERE habits.user_id = ? AND habit_logs.date = ?"
+                                ,user_id, today_date)
+        goals = db.execute("SELECT name, id FROM goals WHERE user_id = ?", user_id)
+        todos = db.execute("SELECT id, content, is_done FROM todos WHERE user_id = ? AND date = ?"
+                            , user_id, today_date)
+        return render_template("today.html")
