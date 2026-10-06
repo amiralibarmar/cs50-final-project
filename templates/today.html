@@ -5,9 +5,31 @@
 {% endblock %}
 
 {% block main %}
-
+    <section>
+        <h2>Today's habits</h2>
+        <form action="/today" method="POST" id="habit-form">
+            {% for habit in habits %}
+            <label>
+                {{ habit["name"] }}
+                <input class="habit-checkbox" type="checkbox" data-habit-id="{{ habit['id'] }}" {% if habit['id'] in habit_logs %} checked {% endif %}>
+            </label>
+            {% if habit["goal_id"] %}
+                <p>{{ goals[habit["goal_id"]] }}</p>
+            {% endif %}
+            {% endfor %}
+            <input type="hidden" name="habit_done_toggle" id="habit-toggle-input">
+        </form>
+    </section>
 {% endblock %}
 
 {% block script %}
-
+    <script>
+        document.querySelectorAll(".habit-checkbox").forEach(function (checkbox) {
+            checkbox.addEventListener("change", function () {
+                document.getElementById("habit-toggle-input").value = checkbox.dataset.habitId;
+                let form = document.getElementById("habit-form");
+                form.submit();
+            });
+        });
+    </script>
 {% endblock %}
