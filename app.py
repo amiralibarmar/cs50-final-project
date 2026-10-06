@@ -359,9 +359,12 @@ def today_page():
         
         habits = db.execute("SELECT habits.name, habits.id, habits.goal_id FROM habits JOIN habit_days ON habit_days.habit_id = habits.id WHERE  habits.user_id = ? AND habit_days.weekday = ?"
                             , user_id, weekday_number)
-        habit_logs = db.execute("SELECT habit_logs.habit_id FROM habit_logs JOIN habits ON habits.id = habit_logs.habit_id WHERE habits.user_id = ? AND habit_logs.date = ?"
+        habit_logs_rows = db.execute("SELECT habit_logs.habit_id FROM habit_logs JOIN habits ON habits.id = habit_logs.habit_id WHERE habits.user_id = ? AND habit_logs.date = ?"
                                 ,user_id, today_date)
-        goals = db.execute("SELECT name, id FROM goals WHERE user_id = ?", user_id)
+        goal_rows = db.execute("SELECT name, id FROM goals WHERE user_id = ?", user_id)
         todos = db.execute("SELECT id, content, is_done FROM todos WHERE user_id = ? AND date = ?"
                             , user_id, today_date)
-        return render_template("today.html")
+        habit_logs = [row["habit_id"] for row in habit_logs_rows]
+        goals = {row["id"]: row["name"] for row in goal_rows}
+        
+        return render_template("today.html", habits=habits, habit_logs=habit_logs, goals=goals, todos=todos)
