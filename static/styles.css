@@ -651,3 +651,48 @@ body {
     width: 100%;
     margin-bottom: 1.25rem;
 }
+
+/* Today page: habit checklist */
+.today-habits {
+    max-width: 700px;
+    margin: 2rem auto 0 auto;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.today-habits h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.today-habit-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+/* checkbox comes after the text in the HTML; order: -1 shows it first */
+.habit-checkbox {
+    order: -1;
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+}
+
+/* :has() = "a row that has a checked checkbox inside it" -> done habit */
+.today-habit-row:has(.habit-checkbox:checked) {
+    color: var(--color-muted);
+}
+
+/* goal tag sits right after the habit name (the row's gap already adds space) */
+.today-goal-tag {
+    margin-left: 0;
+}

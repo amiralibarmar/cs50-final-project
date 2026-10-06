@@ -5,17 +5,17 @@
 {% endblock %}
 
 {% block main %}
-    <section>
+    <section class="today-habits">
         <h2>Today's habits</h2>
         <form action="/today" method="POST" id="habit-form">
             {% for habit in habits %}
-            <label>
-                {{ habit["name"] }}
-                <input class="habit-checkbox" type="checkbox" data-habit-id="{{ habit['id'] }}" {% if habit['id'] in habit_logs %} checked {% endif %}>
-            </label>
-            {% if habit["goal_id"] %}
-                <p>{{ goals[habit["goal_id"]] }}</p>
-            {% endif %}
+                <label class="today-habit-row">
+                    {{ habit["name"] }}
+                    <input class="habit-checkbox" type="checkbox" data-habit-id="{{ habit['id'] }}" {% if habit['id'] in habit_logs %} checked {% endif %}>
+                    {% if habit["goal_id"] %}
+                        <span class="tag today-goal-tag">{{ goals[habit["goal_id"]] }}</span>
+                    {% endif %}
+                </label>
             {% endfor %}
             <input type="hidden" name="habit_done_toggle" id="habit-toggle-input">
         </form>
