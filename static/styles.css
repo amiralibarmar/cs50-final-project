@@ -669,18 +669,27 @@ body {
     margin-bottom: 0.5rem;
 }
 
+/* each habit row looks like a table row: name | goal tag | checkbox */
 .today-habit-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 140px 1.1rem;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.9rem;
+    gap: 1rem;
+    padding: 0.75rem 0.25rem;
+    border-bottom: 1px solid var(--color-border);
     font-size: 0.95rem;
     cursor: pointer;
 }
 
-/* checkbox comes after the text in the HTML; order: -1 shows it first */
+/* no line under the last row */
+.today-habit-row:last-of-type {
+    border-bottom: none;
+}
+
+/* checkbox goes to the last column (right side) */
 .habit-checkbox {
-    order: -1;
+    grid-column: 3;
+    grid-row: 1;
     width: 1.1rem;
     height: 1.1rem;
     accent-color: var(--color-accent);
@@ -692,7 +701,10 @@ body {
     color: var(--color-muted);
 }
 
-/* goal tag sits right after the habit name (the row's gap already adds space) */
+/* goal tag goes to the middle column */
 .today-goal-tag {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
     margin-left: 0;
 }
