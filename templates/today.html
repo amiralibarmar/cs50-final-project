@@ -5,41 +5,43 @@
 {% endblock %}
 
 {% block main %}
-    <section class="today-habits">
-        <h2>Today's Habits</h2>
-        <form action="/today" method="POST" id="habit-form">
-            {% for habit in habits %}
-                <label class="today-habit-row">
-                    {{ habit["name"] }}
-                    <input class="habit-checkbox" type="checkbox" data-habit-id="{{ habit['id'] }}" {% if habit['id'] in habit_logs %} checked {% endif %}>
-                    {% if habit["goal_id"] %}
-                        <span class="tag today-goal-tag">{{ goals[habit["goal_id"]] }}</span>
-                    {% endif %}
-                </label>
-            {% endfor %}
-            <input type="hidden" name="habit_done_toggle" id="habit-toggle-input" value="">
-        </form>
-    </section>
-    
-    <aside>
-        <h2>Today's Todo list</h2>
-        <form action="/today" method="POST" id="todo-list">
-            {% for todo in todos %}
-                <label>
-                    {{ todo["content"] }}
-                    <input class="todo-checkbox" type="checkbox" data-todo-id="{{ todo['id'] }}" {% if todo['is_done'] == 1 %} checked {% endif %}>
-                </label>
-                <button name="remove_todo" value="{{ todo['id'] }}" type="submit">Remove</button>
-            {% endfor %}
-            <input type="hidden" name="todo_done_toggle" id="todo-done-toggle" value="">
-        </form>
+    <div class="today-page">
+        <section class="today-habits">
+            <h2>Today's Habits</h2>
+            <form action="/today" method="POST" id="habit-form">
+                {% for habit in habits %}
+                    <label class="today-habit-row">
+                        {{ habit["name"] }}
+                        <input class="habit-checkbox" type="checkbox" data-habit-id="{{ habit['id'] }}" {% if habit['id'] in habit_logs %} checked {% endif %}>
+                        {% if habit["goal_id"] %}
+                            <span class="tag today-goal-tag">{{ goals[habit["goal_id"]] }}</span>
+                        {% endif %}
+                    </label>
+                {% endfor %}
+                <input type="hidden" name="habit_done_toggle" id="habit-toggle-input" value="">
+            </form>
+        </section>
 
-        <form action="/today" method="POST" id="todo-add">
-            <label for="add-todo">Add a todo</label>
-            <input type="text" name="add_todo" id="add-todo" placeholder="New todo" required>
-            <button type="submit">Add todo</button>
-        </form>
-    </aside>
+        <aside class="today-todos">
+            <h2>Today's Todo list</h2>
+            <form action="/today" method="POST" id="todo-list">
+                {% for todo in todos %}
+                    <label class="todo-row">
+                        {{ todo["content"] }}
+                        <input class="todo-checkbox" type="checkbox" data-todo-id="{{ todo['id'] }}" {% if todo['is_done'] == 1 %} checked {% endif %}>
+                    </label>
+                    <button class="btn btn-danger todo-remove" name="remove_todo" value="{{ todo['id'] }}" type="submit">Remove</button>
+                {% endfor %}
+                <input type="hidden" name="todo_done_toggle" id="todo-done-toggle" value="">
+            </form>
+
+            <form action="/today" method="POST" id="todo-add" class="todo-add-form">
+                <label for="add-todo" class="todo-add-label">Add a todo</label>
+                <input class="form-input" type="text" name="add_todo" id="add-todo" placeholder="New todo" required>
+                <button class="btn" type="submit">Add todo</button>
+            </form>
+        </aside>
+    </div>
 {% endblock %}
 
 {% block script %}
