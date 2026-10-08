@@ -349,7 +349,47 @@ def goal():
 @login_required
 def today_page():
     if request.method == "POST":
-        pass
+        user_id = session["user_id"]
+        day = date.today()
+        weekday_number = day.weekday()
+        today_date = day.strftime("%Y-%m-%d")
+        
+        if request.form.get("habit_done_toggle"):
+            habit_id = request.form.get("habit_done_toggle")
+            user_habits = db.execute("SELECT user_id FROM habits WHERE user_id = ? AND id = ?",
+                                    user_id, habit_id)
+            habit_log = db.execute("SELECT habit_id FROM habit_logs WHERE habit_id = ? AND date = ?",
+                                    habit_id, today_date)
+            
+            if not user_habits:
+                return error("Habit not found", 404)
+            
+            if len(habit_log) == 0:
+                db.execute("INSERT INTO habit_logs (habit_id, date) VALUES (?, ?)",
+                            habit_id, today_date)
+                return redirect("/today")
+            
+            else:
+                db.execute("DELETE FROM habit_logs WHERE date = ? AND habit_id = ?", today_date, habit_id)
+                return redirect("/today")
+            
+
+        elif request.form.get("todo_done_toggle"):
+            todo_id = request.form.get("todo_done_toggle")
+            db.execute("UPDATE todos SET is_done = 1 - is_done WHERE user_id = ? AND id = ?", user_id, todo_id)
+            return redirect("/today")
+
+        elif request.form.get("add_todo"):
+            content = request.form.get("add_todo")
+            db.execute("INSERT INTO todos (content, user_id, date) VALUES (?, ?, ?) ", content, user_id, today_date)
+            return redirect("/today")
+
+        elif request.form.get("remove_todo"):
+            todo_id = request.form.get("remove_todo")
+            db.execute("DELETE FROM todos WHERE user_id = ? AND id = ?", user_id, todo_id)
+            return redirect("/today")
+        
+        return redirect("/today")
     
     else:
         user_id = session["user_id"]
