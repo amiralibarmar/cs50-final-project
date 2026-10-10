@@ -22,25 +22,36 @@
             </form>
         </section>
 
-        <aside class="today-todos">
-            <h2>Today's Todo list</h2>
-            <form action="/today" method="POST" id="todo-list">
-                {% for todo in todos %}
-                    <label class="todo-row">
-                        {{ todo["content"] }}
-                        <input class="todo-checkbox" type="checkbox" data-todo-id="{{ todo['id'] }}" {% if todo['is_done'] == 1 %} checked {% endif %}>
-                    </label>
-                    <button class="btn btn-danger todo-remove" name="remove_todo" value="{{ todo['id'] }}" type="submit">Remove</button>
-                {% endfor %}
-                <input type="hidden" name="todo_done_toggle" id="todo-done-toggle" value="">
-            </form>
-
-            <form action="/today" method="POST" id="todo-add" class="todo-add-form">
-                <label for="add-todo" class="todo-add-label">Add a todo</label>
-                <input class="form-input" type="text" name="add_todo" id="add-todo" placeholder="New todo" autocomplete="off" required>
-                <button class="btn" type="submit">Add todo</button>
-            </form>
+        <aside class="today-side">
+            <div id="todo" class="today-todos">
+                <h2>Today's Todo list</h2>
+                <form action="/today" method="POST" id="todo-list">
+                    {% for todo in todos %}
+                        <label class="todo-row">
+                            {{ todo["content"] }}
+                            <input class="todo-checkbox" type="checkbox" data-todo-id="{{ todo['id'] }}" {% if todo['is_done'] == 1 %} checked {% endif %}>
+                        </label>
+                        <button class="btn btn-danger todo-remove" name="remove_todo" value="{{ todo['id'] }}" type="submit">Remove</button>
+                    {% endfor %}
+                    <input type="hidden" name="todo_done_toggle" id="todo-done-toggle" value="">
+                </form>
+                
+                <form action="/today" method="POST" id="todo-add" class="todo-add-form">
+                    <label for="add-todo" class="todo-add-label">Add a todo</label>
+                    <input class="form-input" type="text" name="add_todo" id="add-todo" placeholder="New todo" autocomplete="off" required>
+                    <button class="btn" type="submit">Add todo</button>
+                </form>
+            </div>
+            
         </aside>
+        
+        <div id="journal" class="today-journal">
+            <h2>Today's Journal</h2>
+            <form action="/today" method="POST" id="journal-form">
+                <textarea class="form-input journal-input" name="add_journal" id="add-journal" maxlength="1000" required></textarea>
+                <button class="btn" type="submit">Submit</button>
+            </form>
+        </div>
     </div>
 {% endblock %}
 

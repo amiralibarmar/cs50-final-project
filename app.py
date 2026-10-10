@@ -389,6 +389,22 @@ def today_page():
             db.execute("DELETE FROM todos WHERE user_id = ? AND id = ?", user_id, todo_id)
             return redirect("/today")
         
+        elif request.form.get("add_journal"):
+            journal_entry = request.form.get("add_journal")
+            journal_content = journal_entry.strip()
+            
+            if not journal_content:
+                return error("nmishe faqat space bezani", 400)
+            
+            if len(journal_content) > 1000:
+                return error("faqat 1000 harf", 400)
+            
+            journal_rows = db.execute("SELECT id FROM journal_entries WHERE user_id = ? AND date = ?", user_id, today_date)
+            if len(journal_rows) >= 2:
+                return error("2 ta journal mojaz dari har rooz", 400)
+            db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)", user_id, journal_content, today_date)
+            return redirect("/today")
+        
         return redirect("/today")
     
     else:
