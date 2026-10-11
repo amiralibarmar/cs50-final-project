@@ -828,3 +828,75 @@ body {
     resize: none;
     font-family: inherit;
 }
+
+/* Profile page layout (same as habit-page / goal-page) */
+.profile-page {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2rem;
+    max-width: 1100px;
+    margin: 2rem auto 0 auto;
+}
+
+/* left card: account info + logout / delete buttons */
+.profile-card {
+    width: 70%;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.profile-card h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+/* each info line has a thin line under it */
+#user-info p {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+/* logout and delete buttons side by side, under the info */
+.profile-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px dashed var(--color-border);
+}
+
+/* right card: change password */
+.profile-form-wrap {
+    width: 30%;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.profile-form-wrap h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.profile-form label {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+}
+
+.profile-form .btn {
+    margin-top: 0.5rem;
+}
