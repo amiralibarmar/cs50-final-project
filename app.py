@@ -424,3 +424,14 @@ def today_page():
         goals = {row["id"]: row["name"] for row in goal_rows}
         
         return render_template("today.html", habits=habits, habit_logs=habit_logs, goals=goals, todos=todos)
+
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    if request.method == "POST":
+        pass
+    else:
+        user_id = session["user_id"]
+        user_info = db.execute("SELECT username, name, email, created_at FROM users WHERE id = ?", user_id)[0]
+        
+        return render_template("profile.html", user_info=user_info)
