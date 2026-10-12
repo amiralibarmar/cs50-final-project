@@ -16,26 +16,46 @@
             </div>
 
             <div class="profile-actions">
+                <button type="button" id="logout-open">Logout</button>
+                
+                <button type="button" id="delete-account-open">Delete Account</button>
+
+            </div>
+            
+            <div id="logout-popup" hidden>
                 <form action="/profile" method="POST" id="logout-form">
                     <input type="hidden" name="logout" value="logout">
-                    <button type="submit" class="btn btn-secondary">Logout</button>
+                    <p>Are you sure you want to logout from your account? </p>
+                    <div>
+                        <button type="submit" class="btn btn-secondary">Logout</button>
+                        <button type="button" id="logout-cancel" class="btn btn-secondary">Cancel</button>
+                    </div>
                 </form>
+            </div>
 
+            <div id="delete-account-popup" hidden>
                 <form action="/profile" method="POST" id="delete-account-form">
                     <input type="hidden" name="delete_account" value="delete_account">
-                    <button type="submit" class="btn btn-danger">Delete My Account</button>
+                    <p>Enter your password to delete account</p>
+                    <div>
+                        <input type="password" name="password" autocomplete="off" required>
+                        <button type="submit" class="btn btn-danger">Delete My Account</button>
+                        <button type="button" id="delete-account-cancel" class="btn btn-danger">Cancel</button>
+                    </div>
                 </form>
             </div>
         </section>
+
         <aside class="profile-form-wrap">
             <h3>Change Password</h3>
             <form action="/profile" method="POST" id="change-password-form" class="profile-form">
+                <input type="hidden" name="change_password" value="change_password">
                 <label for="current-password">Current Password</label>
                 <input type="password" class="form-input" autocomplete="off" name="current_password" id="current-password" placeholder="Current password" required>
                 <label for="new-password">New Password</label>
-                <input type="password" class="form-input" autocomplete="off" name="new_password" id="new-password" placeholder="New Password" required>
+                <input type="password" class="form-input" autocomplete="off" name="new_password" id="new-password" placeholder="New Password" minlength="8" required>
                 <label for="confirmation">Confirm new password</label>
-                <input type="password" class="form-input" autocomplete="off" name="confirmation" id="confirmation" placeholder="confirmation" required>
+                <input type="password" class="form-input" autocomplete="off" name="confirmation" id="confirmation" placeholder="confirmation" minlength="8" required>
                 <button type="submit" class="btn">Change</button>
             </form>
         </aside>
@@ -43,4 +63,21 @@
 {% endblock %}
 
 {% block script %}
+    <script>
+        document.querySelector("#logout-open").addEventListener("click", function () {
+            document.getElementById("logout-popup").hidden = false;
+        });
+    
+        document.querySelector("#logout-cancel").addEventListener("click", function () {
+            document.getElementById("logout-popup").hidden = true;
+        });
+    
+        document.querySelector("#delete-account-open").addEventListener("click", function () {
+            document.getElementById("delete-account-popup").hidden = false;
+        });
+    
+        document.querySelector("#delete-account-cancel").addEventListener("click", function () {
+            document.getElementById("delete-account-popup").hidden = true;
+        });
+        </script>
 {% endblock %}
