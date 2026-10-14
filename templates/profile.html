@@ -16,31 +16,31 @@
             </div>
 
             <div class="profile-actions">
-                <button type="button" id="logout-open">Logout</button>
-                
-                <button type="button" id="delete-account-open">Delete Account</button>
+                <button type="button" id="logout-open" class="btn btn-secondary">Logout</button>
+
+                <button type="button" id="delete-account-open" class="btn btn-danger">Delete Account</button>
 
             </div>
-            
-            <div id="logout-popup" hidden>
-                <form action="/profile" method="POST" id="logout-form">
+
+            <div id="logout-popup" class="popup-overlay" hidden>
+                <form action="/profile" method="POST" id="logout-form" class="popup-box">
                     <input type="hidden" name="logout" value="logout">
                     <p>Are you sure you want to logout from your account? </p>
-                    <div>
-                        <button type="submit" class="btn btn-secondary">Logout</button>
+                    <div class="popup-actions">
+                        <button type="submit" class="btn">Logout</button>
                         <button type="button" id="logout-cancel" class="btn btn-secondary">Cancel</button>
                     </div>
                 </form>
             </div>
 
-            <div id="delete-account-popup" hidden>
-                <form action="/profile" method="POST" id="delete-account-form">
+            <div id="delete-account-popup" class="popup-overlay" hidden>
+                <form action="/profile" method="POST" id="delete-account-form" class="popup-box">
                     <input type="hidden" name="delete_account" value="delete_account">
                     <p>Enter your password to delete account</p>
-                    <div>
-                        <input type="password" name="password" autocomplete="off" required>
-                        <button type="submit" class="btn btn-danger">Delete My Account</button>
-                        <button type="button" id="delete-account-cancel" class="btn btn-danger">Cancel</button>
+                    <div class="popup-actions">
+                        <input type="password" name="password" class="form-input" autocomplete="off" placeholder="Password" required>
+                        <button type="submit" class="btn btn-danger-solid">Delete My Account</button>
+                        <button type="button" id="delete-account-cancel" class="btn btn-secondary">Cancel</button>
                     </div>
                 </form>
             </div>

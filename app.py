@@ -446,13 +446,16 @@ def profile():
                 return error("Must provide new password", 400)
             if not confirmation:
                 return error("Must confirm new password", 400)
-
+            
             hash = db.execute("SELECT hash FROM users WHERE id = ?", user_id)[0]["hash"]
             if not check_password_hash(hash, current):
                 return error("Password is not correct", 400)
-
+            
             if new != confirmation:
                 return error("Passwords must match", 400)
+            
+            if new == current:
+                return error("New password must be different from the current password", 400)
             
             if len(new) < 8:
                 return error("Password must contain at least 8 characters", 400)
@@ -460,9 +463,23 @@ def profile():
             new_hash = generate_password_hash(new)
             db.execute("UPDATE users SET hash = ? WHERE id = ?", new_hash, user_id)
             return redirect("/login")
+        
+        if request.form.get("delete_account"):
+            password = request.form.get("password")
+            hash = db.execute("SELECT hash FROM users WHERE id = ?", user_id)[0]["hash"]
             
+            if not password:
+                return error("Must provide your password", 400)
+            
+            if not check_password_hash(hash, password):
+                return error("Password is not correct", 400)
+            
+            db.execute("DELETE FROM users WHERE id = ?", user_id)
+            session.clear()
+            return redirect("/login")
+        
         return redirect("/profile")
-
+    
     else:
         user_id = session["user_id"]
         user_info = db.execute("SELECT username, name, email, created_at FROM users WHERE id = ?", user_id)[0]

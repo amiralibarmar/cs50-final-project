@@ -900,3 +900,13 @@ body {
 .profile-form .btn {
     margin-top: 0.5rem;
 }
+
+/* delete account popup: password input on its own row, buttons under it */
+#delete-account-popup .popup-actions {
+    flex-wrap: wrap;
+}
+
+/* Logout and Delete Account buttons need a little more padding than the small habit buttons */
+.profile-actions .btn {
+    padding: 0.5rem 1rem;
+}
