@@ -48,6 +48,10 @@
         <div id="journal" class="today-journal">
             <h2>Today's Journal</h2>
             <form action="/today" method="POST" id="journal-form">
+                <div>
+                    <label for="journal-date">Date(Optional)</label>
+                    <input type="date" name="journal_date" id="journal-date" value="{{ today_date }}">
+                </div>
                 <textarea class="form-input journal-input" name="add_journal" id="add-journal" maxlength="1000" required></textarea>
                 <button class="btn" type="submit">Submit</button>
             </form>

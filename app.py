@@ -392,6 +392,7 @@ def today_page():
         elif request.form.get("add_journal"):
             journal_entry = request.form.get("add_journal")
             journal_content = journal_entry.strip()
+            journal_date = request.form.get("journal_date")
             
             if not journal_content:
                 return error("nmishe faqat space bezani", 400)
@@ -399,11 +400,28 @@ def today_page():
             if len(journal_content) > 1000:
                 return error("faqat 1000 harf", 400)
             
-            journal_rows = db.execute("SELECT id FROM journal_entries WHERE user_id = ? AND date = ?", user_id, today_date)
+            if not journal_date:
+                journal_date = today_date
+            
+            else:
+                try:
+                    d = datetime.strptime(journal_date, "%Y-%m-%d").date()
+                except ValueError:
+                    return error("Must provide a valid date", 400)
+                
+                if d > date.today():
+                    return error("nmishe baraye ayande journal benevisi!!", 400)
+                
+                a_week_ago = (day - timedelta(days=7)).strftime("%Y-%m-%d") 
+                if journal_date < a_week_ago:
+                    return error("nmishe baraye bishtar az 1 hafte ghabl journal benevisi!!", 400)
+            
+            journal_rows = db.execute("SELECT id FROM journal_entries WHERE user_id = ? AND date = ?", user_id, journal_date)
             if len(journal_rows) >= 2:
                 return error("2 ta journal mojaz dari har rooz", 400)
-            db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)", user_id, journal_content, today_date)
-            return redirect("/today")
+            
+            db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)", user_id, journal_content, journal_date)
+            return redirect("/journal")
         
         return redirect("/today")
     
@@ -423,7 +441,7 @@ def today_page():
         habit_logs = [row["habit_id"] for row in habit_logs_rows]
         goals = {row["id"]: row["name"] for row in goal_rows}
         
-        return render_template("today.html", habits=habits, habit_logs=habit_logs, goals=goals, todos=todos)
+        return render_template("today.html", habits=habits, habit_logs=habit_logs, goals=goals, todos=todos, today_date=today_date)
 
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
@@ -485,3 +503,13 @@ def profile():
         user_info = db.execute("SELECT username, name, email, created_at FROM users WHERE id = ?", user_id)[0]
         
         return render_template("profile.html", user_info=user_info)
+
+@app.route("/journal", methods=["GET"])
+@login_required
+def journal():
+    user_id = session["user_id"]
+    day = date.today()
+    a_year_ago = (day - timedelta(days=365)).strftime("%Y-%m-%d")
+    
+    journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC", user_id, a_year_ago)
+    return render_template("journal.html", journals=journals)

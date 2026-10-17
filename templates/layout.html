@@ -14,11 +14,12 @@
         </div>
         <nav class="site-nav">
             {% if session.user_id %}
-                <a href="/habit">Habit</a>
                 <a href="/goal">Goal</a>
+                <a href="/habit">Habit</a>
                 <a href="/today">Today</a>
-                <a href="/profile">Profile</a>
+                <a href="/journal">Journal</a>
                 <a href="/report">Report</a>
+                <a href="/profile">Profile</a>
             {% else %}
                 <a href="/login">Login</a>
                 <a href="/register">Register</a>
