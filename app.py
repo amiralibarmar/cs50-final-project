@@ -1,6 +1,7 @@
 from cs50 import SQL
 from flask import Flask, flash, redirect, render_template, request, session
 from flask_session import Session
+from math import ceil
 from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required, error
 from calendar import day_abbr
@@ -510,6 +511,21 @@ def journal():
     user_id = session["user_id"]
     day = date.today()
     a_year_ago = (day - timedelta(days=365)).strftime("%Y-%m-%d")
+    page = request.args.get("page")
+    
+    if not page:
+        page = 1
+    
+    try:
+        page = int(page)
+    except ValueError:
+        return error("Invalid page number", 400)
+    
+    if page <= 0:
+        return error("Invalid page number", 400)
+    
+    total_journals = db.execute("SELECT COUNT(*) AS total FROM journal_entries WHERE user_id = ? AND date >= ?", user_id, a_year_ago)[0]["total"]
+    total_pages = ceil(total_journals / 20)
     
     journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC", user_id, a_year_ago)
     return render_template("journal.html", journals=journals)
