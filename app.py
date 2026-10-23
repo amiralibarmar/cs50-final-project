@@ -527,5 +527,11 @@ def journal():
     total_journals = db.execute("SELECT COUNT(*) AS total FROM journal_entries WHERE user_id = ? AND date >= ?", user_id, a_year_ago)[0]["total"]
     total_pages = ceil(total_journals / 20)
     
-    journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC", user_id, a_year_ago)
-    return render_template("journal.html", journals=journals)
+    if total_pages > 0:
+        if page > total_pages:
+            return error("Invalid page", 400)
+    
+    offset = (page - 1) * 20
+    
+    journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC LIMIT 20 OFFSET ?", user_id, a_year_ago, offset)
+    return render_template("journal.html", journals=journals, total_pages=total_pages, page=page)

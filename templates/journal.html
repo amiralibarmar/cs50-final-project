@@ -5,7 +5,26 @@
 {% endblock %}
 
 {% block main %}
+    <section>
+        <div>
+            <h2>Journals</h2>
+            <a href="/today">Add Journal</a>
+        </div>
 
+        {% if journals %}
+            <div>
+                {% for journal in journals %}
+                    <div>
+                        <p>Date: {{ journal["date"] }}</p>
+                        <p>{{ journal["content"] }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>You don't have any journals yet.</p>
+            <a href="/today">Add your first</a>
+        {% endif %}
+    </section>
 {% endblock %}
 
 {% block script %}
