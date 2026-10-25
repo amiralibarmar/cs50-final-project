@@ -14,19 +14,52 @@
         {% if journals %}
             <div>
                 {% for journal in journals %}
-                    <div>
-                        <p>Date: {{ journal["date"] }}</p>
-                        <p>{{ journal["content"] }}</p>
+                    <div class="journal-card">
+                        <p class="journal-date">Date: {{ journal["date"] }}</p>
+                        <p class="journal-content">{{ journal["content"] }}</p>
                     </div>
                 {% endfor %}
             </div>
+
+            <div>
+                <a {% if page != 1 %} href="/journal?page={{ page - 1 }}" {% endif %}>&lt;</a>
+                <a {% if page != total_pages %} href="/journal?page={{ page + 1 }}" {% endif %}>&gt;</a>
+            </div>
+
         {% else %}
             <p>You don't have any journals yet.</p>
             <a href="/today">Add your first</a>
         {% endif %}
+        
+        <div id="journal-popup" hidden>
+            <p id="journal-date-popup"></p>
+            <p id="journal-content-popup"></p>
+        </div>
     </section>
 {% endblock %}
 
 {% block script %}
+    <script>
+        document.querySelectorAll(".journal-card").forEach(function (card) {
+            card.addEventListener("click", function (event) {
+                let popup_content = document.getElementById("journal-content-popup");
+                let popup_date = document.getElementById("journal-date-popup");
+                let content = card.querySelector(".journal-content").textContent;
+                let date = card.querySelector(".journal-date").textContent;
+                popup_content.textContent = content;
+                popup_date.textContent = date;
+                document.getElementById("journal-popup").hidden = false;
+                event.stopPropagation();
+            });
+        });
 
+        document.getElementById("journal-popup").addEventListener("click", function (event) {
+            event.stopPropagation();
+        });
+
+        document.addEventListener("click", function () {
+            document.getElementById("journal-popup").hidden = true;
+        });
+
+    </script>
 {% endblock %}
