@@ -5,14 +5,14 @@
 {% endblock %}
 
 {% block main %}
-    <section>
-        <div>
+    <section class="journal-page">
+        <div class="journal-header">
             <h2>Journals</h2>
-            <a href="/today">Add Journal</a>
+            <a class="btn journal-add-btn" href="/today">Add Journal</a>
         </div>
 
         {% if journals %}
-            <div>
+            <div class="journal-grid">
                 {% for journal in journals %}
                     <div class="journal-card">
                         <p class="journal-date">Date: {{ journal["date"] }}</p>
@@ -21,19 +21,21 @@
                 {% endfor %}
             </div>
 
-            <div>
-                <a {% if page != 1 %} href="/journal?page={{ page - 1 }}" {% endif %}>&lt;</a>
-                <a {% if page != total_pages %} href="/journal?page={{ page + 1 }}" {% endif %}>&gt;</a>
+            <div class="journal-pages">
+                <a class="page-btn" {% if page != 1 %} href="/journal?page={{ page - 1 }}" {% endif %}>&lt;</a>
+                <a class="page-btn" {% if page != total_pages %} href="/journal?page={{ page + 1 }}" {% endif %}>&gt;</a>
             </div>
 
         {% else %}
-            <p>You don't have any journals yet.</p>
-            <a href="/today">Add your first</a>
+            <p class="no-goal">You don't have any journals yet.</p>
+            <a class="btn journal-add-btn" href="/today">Add your first</a>
         {% endif %}
         
         <div id="journal-popup" hidden>
-            <p id="journal-date-popup"></p>
-            <p id="journal-content-popup"></p>
+            <div id="journal-popup-box">
+                <p id="journal-date-popup"></p>
+                <p id="journal-content-popup"></p>
+            </div>
         </div>
     </section>
 {% endblock %}
@@ -53,7 +55,7 @@
             });
         });
 
-        document.getElementById("journal-popup").addEventListener("click", function (event) {
+        document.getElementById("journal-popup-box").addEventListener("click", function (event) {
             event.stopPropagation();
         });
 
