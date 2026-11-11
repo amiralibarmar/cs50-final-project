@@ -541,10 +541,12 @@ def journal():
 def report():
     user_id = session["user_id"]
     
-    habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
+    habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id, goals.id AS goal_id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
                                 user_id)
     habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
                                         user_id)
+    goal_rows = db.execute("SELECT id, name, deadline, created_at FROM goals WHERE user_id = ? AND status = 'active'",
+                            user_id)
     
     today = date.today()
     start = today - timedelta(days=7)
@@ -588,5 +590,51 @@ def report():
             habit_stats[habit["id"]]["percent"] = round(habit_stats[habit["id"]]["done"] / habit_stats[habit["id"]]["expected"] * 100)
         else:
             habit_stats[habit["id"]]["percent"] = 0
+    
+    goal_stats = {}
+    
+    for goal in goal_rows:
+        goal_stats[goal["id"]] = {}
+        deadline = datetime.strptime(goal["deadline"], "%Y-%m-%d").date()
+        goal_stats[goal["id"]]["days_left"] = (deadline - today).days
+    
+    goal_habits = {}
+    
+    for row in habit_rows:
+        if row["goal_id"]:
+            if row["goal_id"] not in goal_habits:
+                goal_habits[row["goal_id"]] = []
+            goal_habits[row["goal_id"]].append(row)
+    
+    goal_progress = {}
+    
+    for row in goal_rows:
+        expected = 0
+        actual = 0
+        habit_ids = goal_habits.get(row["id"], [])
         
-    return render_template("report.html")
+        for habit in habit_ids:
+            weekdays = habit_days.get(habit["id"], [])
+            start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
+            today = date.today()
+            num_days = (today - start).days
+            
+            for i in range(num_days):
+                day = start + timedelta(days=i)
+                if day.weekday() in weekdays:
+                    expected += 1
+            
+            for log in habit_logs_rows:
+                if log["habit_id"] == habit["id"]:
+                    actual += 1
+        
+        if expected > 0:
+            percent = (actual / expected * 100)
+        else:
+            percent = 0
+        
+        goal_progress[row["id"]] = percent
+    
+    return render_template("report.html", habit_rows=habit_rows, habit_days=habit_days, habit_week=habit_week, habit_stats=habit_stats,
+                            goal_rows=goal_rows, goal_stats=goal_stats, goal_habits=goal_habits, goal_progress=goal_progress,
+                            days=days, day_abbr=day_abbr)
