@@ -93,7 +93,7 @@ def register():
     else:
         return render_template("register.html")
 
-@app.route("/")
+@app.route("/", methods=["GET"])
 @login_required
 def index():
     user_id = session["user_id"]
@@ -535,3 +535,58 @@ def journal():
     
     journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC LIMIT 20 OFFSET ?", user_id, a_year_ago, offset)
     return render_template("journal.html", journals=journals, total_pages=total_pages, page=page)
+
+@app.route("/report", methods=["GET"])
+@login_required
+def report():
+    user_id = session["user_id"]
+    
+    habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
+                                user_id)
+    habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                        user_id)
+    
+    today = date.today()
+    start = today - timedelta(days=7)
+    days = [start + timedelta(days=i) for i in range(7)]
+    
+    habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?) AND date BETWEEN ? AND ?",
+                            user_id, days[0].strftime("%Y-%m-%d"), days[-1].strftime("%Y-%m-%d"))
+    
+    habit_days = {}
+    for row in habit_days_rows:
+        if row["habit_id"] not in habit_days:
+            habit_days[row["habit_id"]] = []
+        habit_days[row["habit_id"]].append(row["weekday"])
+    
+    habit_week = {}
+    habit_stats = {}
+        
+    for habit in habit_rows:
+        statuses = []
+        scheduled = habit_days.get(habit["id"], [])
+        for day in days:
+            if day.weekday() not in scheduled:
+                statuses.append("off")
+                continue
+            else:
+                for row in habit_logs_rows:
+                    if row["habit_id"] == habit["id"] and row["date"] == day.strftime("%Y-%m-%d"):
+                        statuses.append("done")
+                        break
+                else:
+                    statuses.append("missed")
+        habit_week[habit["id"]] = statuses
+        
+        habit_stats[habit["id"]] = {}
+        for stat in ["done", "missed"]:
+            habit_stats[habit["id"]][stat] = statuses.count(stat)
+        
+        habit_stats[habit["id"]]["expected"] = habit_stats[habit["id"]]["done"] + habit_stats[habit["id"]]["missed"]
+        
+        if habit_stats[habit["id"]]["expected"] > 0:
+            habit_stats[habit["id"]]["percent"] = round(habit_stats[habit["id"]]["done"] / habit_stats[habit["id"]]["expected"] * 100)
+        else:
+            habit_stats[habit["id"]]["percent"] = 0
+        
+    return render_template("report.html")
