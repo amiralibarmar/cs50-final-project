@@ -6,24 +6,47 @@
 
 {% block main %}
     <div class="report-page">
-        <section>
-            <div id="goals-progress">
+        <section class="report-main">
+            <div id="goals-progress" class="report-card">
                 <h2>Goals progress</h2>
             </div>
-    
-            <div id="habits-progress">
+            
+            <div id="goals-table" class="report-card">
+                <h2>Goals</h2>
+                <table class="habit-table">
+                    <thead>
+                        <tr>
+                            <th>Goal Name</th>
+                            <th>Deadline</th>
+                            <th>Related Habits</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for goal in goal_rows %}
+                            <tr>
+                                <td>{{ goal["name"] }}</td>
+                                <td>{{ goal["deadline"] }}
+                                    ({{ goal_stats[goal["id"]]["days_left"] }} Days left)
+                                </td>
+                                <td>
+                                    {% for habit in goal_habits.get(goal["id"], []) %}
+                                        {{ habit["habit_name"] }}{% if not loop.last %},{% endif %}
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="habits-progress" class="report-card">
                 <h2>Habits progress</h2>
             </div>
-        </section>
-    
-        <aside>
-            <div id="goals-table">
-                <h2>Goals</h2>
-            </div>
-    
-            <div id="habits-table">
+            
+            
+            <div id="habits-table" class="report-card">
                 <h2>Habits</h2>
-                <table>
+                <table class="habit-table">
                     <thead>
                         <tr>
                             <th>Habit Name</th>
@@ -33,26 +56,26 @@
                     </thead>
                     <tbody>
                         {% for habit in habit_rows %}
-                            <tr>
-                                <td>{{ habit["habit_name"] }}</td>
-
-                                {% if habit["goal_name"] %}
-                                    <td>{{ habit["goal_name"] }}</td>
-                                {% else %}
-                                    <td>_</td>
-                                {% endif %}
-
-                                <td>
-                                    {% for day in habit_days.get(habit["id"], []) %}
-                                        {{ day_abbr[day] }}{% if not loop.last %},{% endif %}
-                                    {% endfor %}
-                                </td>
-                            </tr>
+                        <tr>
+                            <td>{{ habit["habit_name"] }}</td>
+                            
+                            {% if habit["goal_name"] %}
+                            <td>{{ habit["goal_name"] }}</td>
+                            {% else %}
+                            <td>_</td>
+                            {% endif %}
+                            
+                            <td>
+                                {% for day in habit_days.get(habit["id"], []) %}
+                                {{ day_abbr[day] }}{% if not loop.last %},{% endif %}
+                                {% endfor %}
+                            </td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
-        </aside>
+        </section>
     </div>
 {% endblock %}
 
