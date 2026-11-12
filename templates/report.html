@@ -5,6 +5,55 @@
 {% endblock %}
 
 {% block main %}
+    <div class="report-page">
+        <section>
+            <div id="goals-progress">
+                <h2>Goals progress</h2>
+            </div>
+    
+            <div id="habits-progress">
+                <h2>Habits progress</h2>
+            </div>
+        </section>
+    
+        <aside>
+            <div id="goals-table">
+                <h2>Goals</h2>
+            </div>
+    
+            <div id="habits-table">
+                <h2>Habits</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Habit Name</th>
+                            <th>Related Goal</th>
+                            <th>Days</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for habit in habit_rows %}
+                            <tr>
+                                <td>{{ habit["habit_name"] }}</td>
+
+                                {% if habit["goal_name"] %}
+                                    <td>{{ habit["goal_name"] }}</td>
+                                {% else %}
+                                    <td>_</td>
+                                {% endif %}
+
+                                <td>
+                                    {% for day in habit_days.get(habit["id"], []) %}
+                                        {{ day_abbr[day] }}{% if not loop.last %},{% endif %}
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </aside>
+    </div>
 {% endblock %}
 
 {% block script %}
