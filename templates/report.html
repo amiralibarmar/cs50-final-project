@@ -9,6 +9,28 @@
         <section class="report-main">
             <div id="goals-progress" class="report-card">
                 <h2>Goals progress</h2>
+
+                <table class="habit-table goals-progress-table">
+                    <thead>
+                        <tr>
+                            <th>Goal Name</th>
+                            <th>Progress</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for goal in goal_rows %}
+                            <tr>
+                                <td>{{ goal["name"] }}</td>
+                                <td>
+                                    <div class="progress-track">
+                                        <div class="progress-fill" style="width: {{ goal_progress[goal['id']] }}%;"></div>
+                                    </div>
+                                    <div class="goal-percent">{{ goal_progress[goal["id"]]|round }}%</div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
             
             <div id="goals-table" class="report-card">
@@ -41,7 +63,7 @@
 
             <div id="habits-progress" class="report-card">
                 <h2>Habits progress</h2>
-                <table>
+                <table class="habit-table progress-table">
                     <thead>
                         <tr>
                             <th>Habit Name</th>
@@ -57,12 +79,12 @@
                                 <td>{{ habit["habit_name"] }}</td>
 
                                 {% for status in habit_week[habit["id"]] %}
-                                    <td>
+                                    <td class="cell-{{ status }}">
                                         {{ status }}
                                     </td>
                                 {% endfor %}
 
-                                <td>
+                                <td class="progress-cell">
                                     {{ habit_stats[habit["id"]]["percent"] }}%
                                     ({{ habit_stats[habit["id"]]["done"] }}/{{ habit_stats[habit["id"]]["expected"] }})
                                 </td>

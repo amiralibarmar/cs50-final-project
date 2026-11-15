@@ -1081,3 +1081,73 @@ body {
     font-weight: 600;
     margin-bottom: 0.75rem;
 }
+
+/* Habits progress table (report page): same look as .habit-table, plus colored status cells */
+#habits-progress {
+    overflow-x: auto;
+}
+
+.progress-table {
+    min-width: 800px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.progress-table th {
+    text-align: center;
+    white-space: nowrap;
+}
+
+.progress-table th:first-child,
+.progress-table td:first-child {
+    text-align: left;
+    min-width: 130px;
+}
+
+.progress-table td {
+    border-bottom: none;
+    padding: 0.3rem 0.5rem;
+    text-align: center;
+}
+
+.progress-table td:first-child {
+    padding-left: 0.75rem;
+}
+
+.progress-table .cell-done,
+.progress-table .cell-missed,
+.progress-table .cell-off {
+    border: 3px solid var(--color-surface);
+    background-clip: padding-box;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    height: 38px;
+}
+
+.progress-table .cell-done {
+    background-color: #4caf50;
+}
+
+.progress-table .cell-missed {
+    background-color: #e57373;
+}
+
+.progress-table .cell-off {
+    background-color: var(--color-bg);
+    color: var(--color-muted);
+}
+
+.progress-cell {
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Goals progress table (report page) */
+.goals-progress-table td:last-child {
+    width: 60%;
+}
+
+.goals-progress-table .goal-percent {
+    margin-top: 0.3rem;
+}
