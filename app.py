@@ -15,6 +15,16 @@ Session(app)
 db = SQL("sqlite:///habits.db")
 db.execute("PRAGMA foreign_keys = ON")
 
+MIN_PASSWORD_LENGTH = 8
+MIN_HABITS_PER_GOAL = 3
+MAX_ACTIVE_GOALS = 2
+MAX_JOURNALS_PER_DAY = 2
+MAX_JOURNAL_LENGTH = 1000
+JOURNAL_BACKDATE_DAYS = 7
+JOURNAL_HISTORY_DAYS = 365
+JOURNALS_PER_PAGE = 20
+REPORT_DAYS = 7
+
 @app.after_request
 def after_request(response):
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -68,8 +78,8 @@ def register():
             return error("Must provide your confirmation", 400)
         if password != confirmation:
             return error("Passwords must match", 400)
-        if len(password) < 8:
-            return error("Password must be at least 8 characters", 400)
+        if len(password) < MIN_PASSWORD_LENGTH:
+            return error(f"Password must be at least {MIN_PASSWORD_LENGTH} characters", 400)
         
         rows_username = db.execute("SELECT * FROM users WHERE username = ?", username)
         
@@ -165,7 +175,13 @@ def index():
                             statuses.append("done")
                             break
                     else:
-                        statuses.append("missed")
+                        if day > today:
+                            statuses.append("upcoming")
+                        elif day == today:
+                            statuses.append("today")
+                        else:
+                            statuses.append("missed")
+
             habit_week[habit["id"]] = statuses
     
     return render_template("index.html", goal_rows=goal_rows, habit_rows=habit_rows, goal_habits=goal_habits, goal_progress=goal_progress, day_abbr=day_abbr, habit_week=habit_week)
@@ -269,7 +285,7 @@ def goal():
             if d <= date.today():
                 return error("Deadline must be after today", 400)
     
-            for i in range(3):
+            for i in range(MIN_HABITS_PER_GOAL):
                 habit = request.form.get(f"habit{i}")
                 if not habit:
                     return error("Must provide a name for habit", 400)
@@ -282,8 +298,8 @@ def goal():
                 
             today = date.today().strftime("%Y-%m-%d")
             goal_count = db.execute("SELECT COUNT(*) AS count FROM goals WHERE user_id= ? AND deadline >= ?", user_id, today)[0]["count"]
-            if goal_count >= 2:
-                return error("You can only have 2 active goals", 400)
+            if goal_count >= MAX_ACTIVE_GOALS:
+                return error(f"You can only have {MAX_ACTIVE_GOALS} active goals", 400)
             
             goal_id = db.execute("INSERT INTO goals (user_id, name, deadline) VALUES (?, ?, ?)", user_id, goal_name, deadline)
             for i in range(len(habits)):
@@ -296,7 +312,7 @@ def goal():
     else:
         user_id = session["user_id"]
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
-        goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ?", user_id)
+        goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = 'active'", user_id)
         habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
                                     user_id)
         habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
@@ -344,7 +360,7 @@ def goal():
             
             goal_progress[row["id"]] = percent
         
-        return render_template("goal.html", goals=goal_rows, goal_habits=goal_habits, goal_progress=goal_progress)
+        return render_template("goal.html", goals=goal_rows, goal_habits=goal_habits, goal_progress=goal_progress, MIN_HABITS_PER_GOAL=MIN_HABITS_PER_GOAL)
 
 @app.route("/today", methods=["POST", "GET"])
 @login_required
@@ -398,8 +414,8 @@ def today_page():
             if not journal_content:
                 return error("nmishe faqat space bezani", 400)
             
-            if len(journal_content) > 1000:
-                return error("faqat 1000 harf", 400)
+            if len(journal_content) > MAX_JOURNAL_LENGTH:
+                return error(f"faqat {MAX_JOURNAL_LENGTH} harf", 400)
             
             if not journal_date:
                 journal_date = today_date
@@ -413,13 +429,13 @@ def today_page():
                 if d > date.today():
                     return error("nmishe baraye ayande journal benevisi!!", 400)
                 
-                a_week_ago = (day - timedelta(days=7)).strftime("%Y-%m-%d") 
+                a_week_ago = (day - timedelta(days=JOURNAL_BACKDATE_DAYS)).strftime("%Y-%m-%d") 
                 if journal_date < a_week_ago:
                     return error("nmishe baraye bishtar az 1 hafte ghabl journal benevisi!!", 400)
             
             journal_rows = db.execute("SELECT id FROM journal_entries WHERE user_id = ? AND date = ?", user_id, journal_date)
-            if len(journal_rows) >= 2:
-                return error("2 ta journal mojaz dari har rooz", 400)
+            if len(journal_rows) >= MAX_JOURNALS_PER_DAY:
+                return error(f"{MAX_JOURNALS_PER_DAY} ta journal mojaz dari har rooz", 400)
             
             db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)", user_id, journal_content, journal_date)
             return redirect("/journal")
@@ -476,8 +492,8 @@ def profile():
             if new == current:
                 return error("New password must be different from the current password", 400)
             
-            if len(new) < 8:
-                return error("Password must contain at least 8 characters", 400)
+            if len(new) < MIN_PASSWORD_LENGTH:
+                return error(f"Password must contain at least {MIN_PASSWORD_LENGTH} characters", 400)
             
             new_hash = generate_password_hash(new)
             db.execute("UPDATE users SET hash = ? WHERE id = ?", new_hash, user_id)
@@ -510,7 +526,7 @@ def profile():
 def journal():
     user_id = session["user_id"]
     day = date.today()
-    a_year_ago = (day - timedelta(days=365)).strftime("%Y-%m-%d")
+    a_year_ago = (day - timedelta(days=JOURNAL_HISTORY_DAYS)).strftime("%Y-%m-%d")
     page = request.args.get("page")
     
     if not page:
@@ -525,15 +541,16 @@ def journal():
         return error("Invalid page number", 400)
     
     total_journals = db.execute("SELECT COUNT(*) AS total FROM journal_entries WHERE user_id = ? AND date >= ?", user_id, a_year_ago)[0]["total"]
-    total_pages = ceil(total_journals / 20)
+    total_pages = ceil(total_journals / JOURNALS_PER_PAGE)
     
     if total_pages > 0:
         if page > total_pages:
             return error("Invalid page", 400)
     
-    offset = (page - 1) * 20
+    offset = (page - 1) * JOURNALS_PER_PAGE
     
-    journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC LIMIT 20 OFFSET ?", user_id, a_year_ago, offset)
+    journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC LIMIT ? OFFSET ?",
+                            user_id, a_year_ago, JOURNALS_PER_PAGE ,offset)
     return render_template("journal.html", journals=journals, total_pages=total_pages, page=page)
 
 @app.route("/report", methods=["GET"])
@@ -541,7 +558,7 @@ def journal():
 def report():
     user_id = session["user_id"]
     
-    habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id, goals.id AS goal_id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
+    habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id, goals.id AS goal_id, habits.created_at AS habit_created_at FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
                                 user_id)
     habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
                                         user_id)
@@ -549,8 +566,8 @@ def report():
                             user_id)
     
     today = date.today()
-    start = today - timedelta(days=7)
-    days = [start + timedelta(days=i) for i in range(7)]
+    start = today - timedelta(days=REPORT_DAYS)
+    days = [start + timedelta(days=i) for i in range(REPORT_DAYS)]
     
     habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?) AND date BETWEEN ? AND ?",
                             user_id, days[0].strftime("%Y-%m-%d"), days[-1].strftime("%Y-%m-%d"))
@@ -567,11 +584,16 @@ def report():
     for habit in habit_rows:
         statuses = []
         scheduled = habit_days.get(habit["id"], [])
+        habit_started_at = datetime.strptime(habit["habit_created_at"], "%Y-%m-%d %H:%M:%S").date()
         for day in days:
             if day.weekday() not in scheduled:
                 statuses.append("off")
                 continue
             else:
+                if day < habit_started_at:
+                    statuses.append("before")
+                    continue
+
                 for row in habit_logs_rows:
                     if row["habit_id"] == habit["id"] and row["date"] == day.strftime("%Y-%m-%d"):
                         statuses.append("done")

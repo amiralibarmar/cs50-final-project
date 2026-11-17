@@ -80,7 +80,11 @@
 
                                 {% for status in habit_week[habit["id"]] %}
                                     <td class="cell-{{ status }}">
-                                        {{ status }}
+                                        {% if status == "before" %}
+                                            n/a
+                                        {% else %}
+                                            {{ status }}
+                                        {% endif %}
                                     </td>
                                 {% endfor %}
 

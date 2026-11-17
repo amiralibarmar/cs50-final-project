@@ -42,7 +42,14 @@
                             <tr>
                                 <td>{{ habit["name"] }}</td>
                                 {% for status in habit_week[habit["id"]] %}
-                                <td class="cell-{{ status }}">{% if status == "off" %}off{% endif %}</td>
+                                <td class="cell-{{ status }}">
+                                    {% if status == "off" %}off
+                                    {% elif status == "upcoming" %}upcoming
+                                    {% elif status == "today" %}today
+                                    {% elif status == "done" %}done
+                                    {% elif status == "missed" %}missed
+                                    {% endif %}
+                                </td>
                                 {% endfor %}
                             </tr>
                             {% endfor %}

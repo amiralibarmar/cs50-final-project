@@ -69,8 +69,8 @@
                 <input type="hidden" value="add" name="add">
                 <input class="form-input" type="text" required name="goal_name" placeholder="Goal name" autocomplete="off">
                 <input class="form-input" type="date" name="deadline" required placeholder="Deadline">
-                <p>Please add 3 habits related to this goal</p>
-                {% for i in range(3) %}
+                <p>Please add {{MIN_HABITS_PER_GOAL}} habits related to this goal</p>
+                {% for i in range(MIN_HABITS_PER_GOAL) %}
                     <input class="form-input" type="text" name="habit{{ i }}" required placeholder="Habit name" autocomplete="off">
                     <div class="weekday-picker">
                         <label class="weekday-option"><input type="checkbox" name="weekdays{{ i }}" value="0"> MON</label>
