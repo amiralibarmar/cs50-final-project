@@ -68,7 +68,7 @@
                         <tr>
                             <th>Habit Name</th>
                             {% for day in days %}
-                                <th>{{ day_abbr[day.weekday()] }} - {{ day.strftime("%m-%d") }}</th>
+                                <th>{{ day_abbr[day.weekday()] }} <br> {{ day.strftime("%m-%d") }}</th>
                             {% endfor %}
                             <th>Progress</th>
                         </tr>

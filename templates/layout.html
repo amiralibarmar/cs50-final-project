@@ -12,6 +12,7 @@
         <div class="site-name">
             <a href="/">Habit Tracker</a>
         </div>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Menu">&#9776;</button>
         <nav class="site-nav">
             {% if session.user_id %}
                 <a href="/goal">Goal</a>
@@ -36,6 +37,12 @@
     </footer>
 
     {% block script %}{% endblock %}
+
+    <script>
+        document.querySelector("#menu-toggle").addEventListener("click", function () {
+            document.querySelector(".site-nav").classList.toggle("open");
+        });
+    </script>
 
 </body>
 </html>
