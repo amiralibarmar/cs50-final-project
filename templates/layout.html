@@ -29,6 +29,9 @@
     </header>
 
     <main class="site-main">
+        {% for message in get_flashed_messages() %}
+            <p class="flash-message">{{ message }}</p>
+        {% endfor %}
         {% block main %}{% endblock %}
     </main>
 
@@ -41,6 +44,17 @@
     <script>
         document.querySelector("#menu-toggle").addEventListener("click", function () {
             document.querySelector(".site-nav").classList.toggle("open");
+        });
+    </script>
+
+    <script>
+        document.querySelectorAll(".flash-message").forEach(function (message) {
+            setTimeout(function () {
+                message.classList.add("fade-out");
+                setTimeout(function () {
+                    message.remove();
+                }, 500);
+            }, 4000);
         });
     </script>
 

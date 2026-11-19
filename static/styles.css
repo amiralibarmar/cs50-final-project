@@ -60,6 +60,22 @@ body {
     padding: 2rem;
 }
 
+/* Flash messages */
+.flash-message {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-accent);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    opacity: 1;
+    transition: opacity 0.5s;
+}
+
+.flash-message.fade-out {
+    opacity: 0;
+}
+
 /* Footer */
 .site-footer {
     text-align: center;
@@ -124,6 +140,21 @@ body {
     font-size: 1.5rem;
     color: #d9534f;
     margin-bottom: 0.5rem;
+}
+
+.error-box p {
+    margin-bottom: 0.5rem;
+}
+
+.error-detail {
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.error-box .btn {
+    display: inline-block;
+    margin-top: 1rem;
+    text-decoration: none;
 }
 
 /* Habit page layout */

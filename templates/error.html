@@ -7,6 +7,8 @@
 {% block main %}
     <div class="error-box">
         <h1>Error {{code}}</h1>
-        <p>{{message}}</p>
+        <p>Something went wrong with your request</p>
+        <p class="error-detail">{{message}}</p>
+        <a class="btn" href="/">Back to home</a>
     </div>
 {% endblock %}

@@ -34,24 +34,26 @@ def after_request(response):
 
 @app.route("/login", methods=["POST", "GET"])
 def login():
-    session.clear()
+    session.pop("user_id", None)
     
     if request.method == "POST":
         username_email = request.form.get("username_email")
         password = request.form.get("password")
         
         if not username_email:
-            return error("Username is missing", 400)
+            return error("Must provide your username", 400)
         if not password:
-            return error("Password is missing", 400)
+            return error("Must provide your password", 400)
         
         rows = db.execute("SELECT * FROM users WHERE username = ? OR email = ?", username_email, username_email)
         
         if len(rows) != 1 or not check_password_hash(rows[0]["hash"], password):
-            return error("Invalid username and/or password", 400)
+            flash("Invalid username or password")
+            return redirect("/login")
         
         session["user_id"] = rows[0]["id"]
         
+        flash("Logged in successfully")
         return redirect("/")
     
     else:
@@ -77,19 +79,22 @@ def register():
         if not confirmation:
             return error("Must provide your confirmation", 400)
         if password != confirmation:
-            return error("Passwords must match", 400)
+            flash("Passwords do not match")
+            return redirect("/register")
         if len(password) < MIN_PASSWORD_LENGTH:
             return error(f"Password must be at least {MIN_PASSWORD_LENGTH} characters", 400)
         
         rows_username = db.execute("SELECT * FROM users WHERE username = ?", username)
         
         if len(rows_username) != 0:
-            return error("Username is taken", 400)
+            flash("Username is already taken")
+            return redirect("/register")
         
         rows_email =  db.execute("SELECT * FROM users WHERE email = ?", email)
         
         if len(rows_email) != 0:
-            return error("An account with this email already exists", 400)
+            flash("An account with this email already exists")
+            return redirect("/register")
         
         hash = generate_password_hash(password)
         db.execute("INSERT INTO users (name, email, username, hash) VALUES (?, ?, ?, ?)", name, email, username, hash)
@@ -209,7 +214,8 @@ def habit():
             if not habit_name:
                 return error("Must provide a name for habit", 400)
             if not weekdays:
-                return error("Must choose at least one day per week", 400)
+                flash("Choose at least one day of the week")
+                return redirect("/habit")
             if not goal_id:
                 goal_id = None
             
@@ -262,15 +268,17 @@ def goal():
             try:
                 d = datetime.strptime(new_date, "%Y-%m-%d").date()
             except ValueError:
-                return error("Invalid date", 400)
+                return error("Must provide a valid date", 400)
             
             rows = db.execute("SELECT deadline FROM goals WHERE user_id = ? AND goals.id = ? AND status = ?", user_id, goal_id, "active")
             if not rows:
-                return error("Goal not found", 404)
+                flash("Goal not found or no longer active")
+                return redirect("/goal")
             current_deadline = datetime.strptime(rows[0]["deadline"], "%Y-%m-%d").date()
             
             if d <= current_deadline or d <= date.today():
-                return error("New deadline must be after the current deadline and today", 400)
+                flash("New deadline must be after today and the current deadline")
+                return redirect("/goal")
             
             db.execute("UPDATE goals SET deadline = ? WHERE user_id = ? AND goals.id = ?", new_date, user_id, goal_id)
             return redirect("/goal")
@@ -291,7 +299,8 @@ def goal():
             except ValueError:
                 return error("Must provide a valid date", 400)
             if d <= date.today():
-                return error("Deadline must be after today", 400)
+                flash("Deadline must be after today")
+                return redirect("/goal")
     
             for i in range(MIN_HABITS_PER_GOAL):
                 habit = request.form.get(f"habit{i}")
@@ -301,12 +310,14 @@ def goal():
                 
                 weekday = request.form.getlist(f"weekdays{i}")
                 if not weekday:
-                    return error("Must choose at least one day per week", 400)
+                    flash("Choose at least one day of the week for each habit")
+                    return redirect("/goal")
                 weekdays.append(weekday)
                 
             goal_count = db.execute("SELECT COUNT(*) AS count FROM goals WHERE user_id= ? AND status = ?", user_id, "active")[0]["count"]
             if goal_count >= MAX_ACTIVE_GOALS:
-                return error(f"You can only have {MAX_ACTIVE_GOALS} active goals", 400)
+                flash(f"You can only have {MAX_ACTIVE_GOALS} active goals")
+                return redirect("/goal")
             
             goal_id = db.execute("INSERT INTO goals (user_id, name, deadline) VALUES (?, ?, ?)", user_id, goal_name, deadline)
             for i in range(len(habits)):
@@ -389,7 +400,8 @@ def today_page():
                                     habit_id, today_date)
             
             if not user_habits:
-                return error("Habit not found", 404)
+                flash("Habit not found")
+                return redirect("/today")
             
             if len(habit_log) == 0:
                 db.execute("INSERT INTO habit_logs (habit_id, date) VALUES (?, ?)",
@@ -422,10 +434,11 @@ def today_page():
             journal_date = request.form.get("journal_date")
             
             if not journal_content:
-                return error("nmishe faqat space bezani", 400)
+                flash("Journal cannot be empty")
+                return redirect("/today")
             
             if len(journal_content) > MAX_JOURNAL_LENGTH:
-                return error(f"faqat {MAX_JOURNAL_LENGTH} harf", 400)
+                return error(f"Journal cannot be longer than {MAX_JOURNAL_LENGTH} characters", 400)
             
             if not journal_date:
                 journal_date = today_date
@@ -437,15 +450,18 @@ def today_page():
                     return error("Must provide a valid date", 400)
                 
                 if d > date.today():
-                    return error("nmishe baraye ayande journal benevisi!!", 400)
+                    flash("Journal date cannot be in the future")
+                    return redirect("/today")
                 
                 a_week_ago = (day - timedelta(days=JOURNAL_BACKDATE_DAYS)).strftime("%Y-%m-%d") 
                 if journal_date < a_week_ago:
-                    return error("nmishe baraye bishtar az 1 hafte ghabl journal benevisi!!", 400)
+                    flash(f"Journal date cannot be more than {JOURNAL_BACKDATE_DAYS} days ago")
+                    return redirect("/today")
             
             journal_rows = db.execute("SELECT id FROM journal_entries WHERE user_id = ? AND date = ?", user_id, journal_date)
             if len(journal_rows) >= MAX_JOURNALS_PER_DAY:
-                return error(f"{MAX_JOURNALS_PER_DAY} ta journal mojaz dari har rooz", 400)
+                flash(f"You can write at most {MAX_JOURNALS_PER_DAY} journals per day")
+                return redirect("/today")
             
             db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)", user_id, journal_content, journal_date)
             return redirect("/journal")
@@ -481,6 +497,7 @@ def profile():
         
         if request.form.get("logout"):
             session.clear()
+            flash("Logged out successfully")
             return redirect("/login")
         
         if request.form.get("change_password"):
@@ -489,24 +506,27 @@ def profile():
             confirmation = request.form.get("confirmation")
             
             if not current:
-                return error("Must provide current password", 400)
+                return error("Must provide your current password", 400)
             if not new:
-                return error("Must provide new password", 400)
+                return error("Must provide your new password", 400)
             if not confirmation:
-                return error("Must confirm new password", 400)
+                return error("Must provide your new password confirmation", 400)
             
             hash = db.execute("SELECT hash FROM users WHERE id = ?", user_id)[0]["hash"]
             if not check_password_hash(hash, current):
-                return error("Password is not correct", 400)
+                flash("Current password is incorrect")
+                return redirect("/profile")
             
             if new != confirmation:
-                return error("Passwords must match", 400)
+                flash("New passwords do not match")
+                return redirect("/profile")
             
             if new == current:
-                return error("New password must be different from the current password", 400)
+                flash("New password must be different from the current password")
+                return redirect("/profile")
             
             if len(new) < MIN_PASSWORD_LENGTH:
-                return error(f"Password must contain at least {MIN_PASSWORD_LENGTH} characters", 400)
+                return error(f"Password must be at least {MIN_PASSWORD_LENGTH} characters", 400)
             
             new_hash = generate_password_hash(new)
             db.execute("UPDATE users SET hash = ? WHERE id = ?", new_hash, user_id)
@@ -520,10 +540,12 @@ def profile():
                 return error("Must provide your password", 400)
             
             if not check_password_hash(hash, password):
-                return error("Password is not correct", 400)
+                flash("Password is incorrect")
+                return redirect("/profile")
             
             db.execute("DELETE FROM users WHERE id = ?", user_id)
             session.clear()
+            flash("Account deleted successfully")
             return redirect("/login")
         
         return redirect("/profile")
@@ -558,7 +580,7 @@ def journal():
     
     if total_pages > 0:
         if page > total_pages:
-            return error("Invalid page", 400)
+            return error("Invalid page number", 400)
     
     offset = (page - 1) * JOURNALS_PER_PAGE
     
