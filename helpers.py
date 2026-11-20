@@ -2,6 +2,7 @@ import requests
 
 from flask import redirect, render_template, session
 from functools import wraps
+from datetime import datetime, date, timedelta
 
 def login_required(f):
     """
@@ -20,3 +21,56 @@ def login_required(f):
 
 def error(message, code):
     return render_template("error.html", message=message, code=code), code
+
+def calculate_goal_progress(db, user_id):
+    goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
+    habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
+    habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                user_id)
+    habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                user_id)
+
+    habit_days = {}
+    for row in habit_days_rows:
+        if row["habit_id"] not in habit_days:
+            habit_days[row["habit_id"]] = []
+        habit_days[row["habit_id"]].append(row["weekday"])
+    
+    
+    goal_habits = {}
+    for row in habit_rows:
+        if row["goal_id"]:
+            if row["goal_id"] not in goal_habits:
+                goal_habits[row["goal_id"]] = []
+            goal_habits[row["goal_id"]].append(row)
+    
+    goal_progress = {}
+        
+    for row in goal_rows:
+        expected = 0
+        actual = 0
+        habit_ids = goal_habits.get(row["id"], [])
+        
+        for habit in habit_ids:
+            weekdays = habit_days.get(habit["id"], [])
+            start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
+            today = date.today()
+            num_days = (today - start).days
+            
+            for i in range(num_days):
+                day = start + timedelta(days=i)
+                if day.weekday() in weekdays:
+                    expected += 1
+            
+            for log in habit_logs_rows:
+                if log["habit_id"] == habit["id"] and log["date"] < today.strftime("%Y-%m-%d"):
+                    actual += 1
+        
+        if expected > 0:
+            percent = (actual / expected * 100)
+        else:
+            percent = 0
+        
+        goal_progress[row["id"]] = percent
+        
+    return goal_progress

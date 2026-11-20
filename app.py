@@ -3,7 +3,7 @@ from flask import Flask, flash, redirect, render_template, request, session
 from flask_session import Session
 from math import ceil
 from werkzeug.security import check_password_hash, generate_password_hash
-from helpers import login_required, error
+from helpers import login_required, error, calculate_goal_progress
 from calendar import day_abbr
 from datetime import datetime, date, timedelta
 
@@ -24,6 +24,7 @@ JOURNAL_BACKDATE_DAYS = 7
 JOURNAL_HISTORY_DAYS = 365
 JOURNALS_PER_PAGE = 20
 REPORT_DAYS = 7
+VALID_WEEKDAYS = [f"{i}" for i in range(7)]
 
 @app.after_request
 def after_request(response):
@@ -135,34 +136,7 @@ def index():
                 goal_habits[row["goal_id"]] = []
             goal_habits[row["goal_id"]].append(row)
     
-    goal_progress = {}
-    
-    for row in goal_rows:
-        expected = 0
-        actual = 0
-        habit_ids = goal_habits.get(row["id"], [])
-        
-        for habit in habit_ids:
-            weekdays = habit_days.get(habit["id"], [])
-            start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
-            today = date.today()
-            num_days = (today - start).days
-            
-            for i in range(num_days):
-                day = start + timedelta(days=i)
-                if day.weekday() in weekdays:
-                    expected += 1
-            
-            for log in habit_logs_rows:
-                if log["habit_id"] == habit["id"]:
-                    actual += 1
-        
-        if expected > 0:
-            percent = (actual / expected * 100)
-        else:
-            percent = 0
-        
-        goal_progress[row["id"]] = percent
+    goal_progress = calculate_goal_progress(db, user_id)
     
     today = date.today()
     monday = today - timedelta(days=today.weekday())
@@ -203,6 +177,13 @@ def habit():
         user_id = session["user_id"]
         if request.form.get("remove"):
             habit_id = request.form.get("remove")
+            goal_habits_count = db.execute("SELECT COUNT(*) AS count FROM habits WHERE user_id = ? AND goal_id IN (SELECT goal_id FROM habits WHERE user_id = ? AND id = ?)",
+                                            user_id, user_id, habit_id)[0]["count"]
+            
+            if 0 < goal_habits_count <= MIN_HABITS_PER_GOAL:
+                flash(f"You cannot remove this habit because its goal needs at least {MIN_HABITS_PER_GOAL} habits")
+                return redirect("/habit")
+            
             db.execute("DELETE FROM habits WHERE habits.id = ? AND habits.user_id = ?", habit_id, user_id)
             return redirect("/habit")
         
@@ -218,13 +199,19 @@ def habit():
                 return redirect("/habit")
             if not goal_id:
                 goal_id = None
+            for day in weekdays:
+                if day not in VALID_WEEKDAYS:
+                    return error("Must provide a valid day of the week", 400)
+            if len(weekdays) != len(set(weekdays)):
+                return error("A day cannot be selected more than once", 400)
             
             new_habit_id = db.execute("INSERT INTO habits (user_id, goal_id, name) VALUES (?, ?, ?)", user_id, goal_id, habit_name)
             for day in weekdays:
                 db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", new_habit_id, day)
             
             return redirect("/habit")
-        
+        return redirect("/habit")
+
     else:
         user_id = session["user_id"]
         
@@ -314,6 +301,12 @@ def goal():
                     return redirect("/goal")
                 weekdays.append(weekday)
                 
+                for day in weekday:
+                    if day not in VALID_WEEKDAYS:
+                        return error("Must provide a valid day of the week", 400)
+                if len(weekday) != len(set(weekday)):
+                    return error("A day cannot be selected more than once", 400)
+            
             goal_count = db.execute("SELECT COUNT(*) AS count FROM goals WHERE user_id= ? AND status = ?", user_id, "active")[0]["count"]
             if goal_count >= MAX_ACTIVE_GOALS:
                 flash(f"You can only have {MAX_ACTIVE_GOALS} active goals")
@@ -326,6 +319,8 @@ def goal():
                     db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", habit_id, day)
             
             return redirect("/goal")
+
+        return redirect("/goal")
     
     else:
         user_id = session["user_id"]
@@ -334,10 +329,6 @@ def goal():
         
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
         goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = 'active'", user_id)
-        habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                    user_id)
-        habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                    user_id)
         
         goal_habits = {}
         for row in habit_rows:
@@ -346,40 +337,7 @@ def goal():
                     goal_habits[row["goal_id"]] = []
                 goal_habits[row["goal_id"]].append(row)
         
-        habit_days = {}
-        for row in habit_days_rows:
-            if row["habit_id"] not in habit_days:
-                habit_days[row["habit_id"]] = []
-            habit_days[row["habit_id"]].append(row["weekday"])
-        
-        goal_progress = {}
-            
-        for row in goal_rows:
-            expected = 0
-            actual = 0
-            habit_ids = goal_habits.get(row["id"], [])
-            
-            for habit in habit_ids:
-                weekdays = habit_days.get(habit["id"], [])
-                start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
-                today = date.today()
-                num_days = (today - start).days
-                
-                for i in range(num_days):
-                    day = start + timedelta(days=i)
-                    if day.weekday() in weekdays:
-                        expected += 1
-                
-                for log in habit_logs_rows:
-                    if log["habit_id"] == habit["id"]:
-                        actual += 1
-            
-            if expected > 0:
-                percent = (actual / expected * 100)
-            else:
-                percent = 0
-            
-            goal_progress[row["id"]] = percent
+        goal_progress = calculate_goal_progress(db, user_id)
         
         return render_template("goal.html", goals=goal_rows, goal_habits=goal_habits, goal_progress=goal_progress, MIN_HABITS_PER_GOAL=MIN_HABITS_PER_GOAL)
 
@@ -419,7 +377,11 @@ def today_page():
             return redirect("/today")
 
         elif request.form.get("add_todo"):
-            content = request.form.get("add_todo")
+            content = request.form.get("add_todo").strip()
+            if not content:
+                flash("Todo cannot be empty")
+                return redirect("/today")
+
             db.execute("INSERT INTO todos (content, user_id, date) VALUES (?, ?, ?) ", content, user_id, today_date)
             return redirect("/today")
 
@@ -665,34 +627,7 @@ def report():
                 goal_habits[row["goal_id"]] = []
             goal_habits[row["goal_id"]].append(row)
     
-    goal_progress = {}
-    
-    for row in goal_rows:
-        expected = 0
-        actual = 0
-        habit_ids = goal_habits.get(row["id"], [])
-        
-        for habit in habit_ids:
-            weekdays = habit_days.get(habit["id"], [])
-            start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
-            today = date.today()
-            num_days = (today - start).days
-            
-            for i in range(num_days):
-                day = start + timedelta(days=i)
-                if day.weekday() in weekdays:
-                    expected += 1
-            
-            for log in habit_logs_rows:
-                if log["habit_id"] == habit["id"]:
-                    actual += 1
-        
-        if expected > 0:
-            percent = (actual / expected * 100)
-        else:
-            percent = 0
-        
-        goal_progress[row["id"]] = percent
+    goal_progress = calculate_goal_progress(db, user_id)
     
     return render_template("report.html", habit_rows=habit_rows, habit_days=habit_days, habit_week=habit_week, habit_stats=habit_stats,
                             goal_rows=goal_rows, goal_stats=goal_stats, goal_habits=goal_habits, goal_progress=goal_progress,

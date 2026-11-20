@@ -1473,3 +1473,9 @@ body {
         max-height: 85vh;
     }
 }
+
+.week-note {
+    margin: 0 0 12px 0;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+}
