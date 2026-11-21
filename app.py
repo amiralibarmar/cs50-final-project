@@ -3,7 +3,7 @@ from flask import Flask, flash, redirect, render_template, request, session
 from flask_session import Session
 from math import ceil
 from werkzeug.security import check_password_hash, generate_password_hash
-from helpers import login_required, error, calculate_goal_progress
+from helpers import login_required, error, calculate_goal_progress, update_goal_status, get_habit_days, get_goal_habits
 from calendar import day_abbr
 from datetime import datetime, date, timedelta
 
@@ -114,27 +114,16 @@ def register():
 def index():
     user_id = session["user_id"]
     
-    db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?", "inactive" ,user_id, "active" , date.today().strftime("%Y-%m-%d"))
-    
+    update_goal_status(db, user_id)
+        
     goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
     habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
     habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
                                 user_id)
-    habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                    user_id)
     
-    habit_days = {}
-    for row in habit_days_rows:
-        if row["habit_id"] not in habit_days:
-            habit_days[row["habit_id"]] = []
-        habit_days[row["habit_id"]].append(row["weekday"])
+    habit_days = get_habit_days(db, user_id)
     
-    goal_habits = {}
-    for row in habit_rows:
-        if row["goal_id"]:
-            if row["goal_id"] not in goal_habits:
-                goal_habits[row["goal_id"]] = []
-            goal_habits[row["goal_id"]].append(row)
+    goal_habits = get_goal_habits(habit_rows)
     
     goal_progress = calculate_goal_progress(db, user_id)
     
@@ -215,19 +204,14 @@ def habit():
     else:
         user_id = session["user_id"]
         
-        db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?", "inactive" ,user_id, "active" , date.today().strftime("%Y-%m-%d"))
+        update_goal_status(db, user_id)
         
         rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
                             user_id)
         goals = db.execute("SELECT name, id FROM goals WHERE user_id = ? AND status = ?",
                             user_id, "active")
-        habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                    user_id)
-        habit_days = {}
-        for row in habit_days_rows:
-            if row["habit_id"] not in habit_days:
-                habit_days[row["habit_id"]] = []
-            habit_days[row["habit_id"]].append(row["weekday"])
+
+        habit_days = get_habit_days(db, user_id)
         
         return render_template("habit.html", rows=rows, goals=goals, habit_days=habit_days, day_names=day_abbr)
 
@@ -238,7 +222,7 @@ def goal():
     if request.method == "POST":
         user_id = session["user_id"]
         
-        db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?", "inactive" ,user_id, "active" , date.today().strftime("%Y-%m-%d"))
+        update_goal_status(db, user_id)
         
         if request.form.get("delete"):
             goal_id = request.form.get("delete")
@@ -325,17 +309,12 @@ def goal():
     else:
         user_id = session["user_id"]
         
-        db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?", "inactive" ,user_id, "active" , date.today().strftime("%Y-%m-%d"))
+        update_goal_status(db, user_id)
         
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
         goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = 'active'", user_id)
         
-        goal_habits = {}
-        for row in habit_rows:
-            if row["goal_id"]:
-                if row["goal_id"] not in goal_habits:
-                    goal_habits[row["goal_id"]] = []
-                goal_habits[row["goal_id"]].append(row)
+        goal_habits = get_goal_habits(habit_rows)
         
         goal_progress = calculate_goal_progress(db, user_id)
         
@@ -433,7 +412,7 @@ def today_page():
     else:
         user_id = session["user_id"]
         
-        db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?", "inactive" ,user_id, "active" , date.today().strftime("%Y-%m-%d"))
+        update_goal_status(db, user_id)
         
         day = date.today()
         weekday_number = day.weekday()
@@ -555,12 +534,10 @@ def journal():
 def report():
     user_id = session["user_id"]
     
-    db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?", "inactive" ,user_id, "active" , date.today().strftime("%Y-%m-%d"))
+    update_goal_status(db, user_id)
     
     habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id, goals.id AS goal_id, habits.created_at AS habit_created_at FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
                                 user_id)
-    habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                        user_id)
     goal_rows = db.execute("SELECT id, name, deadline, created_at FROM goals WHERE user_id = ? AND status = 'active'",
                             user_id)
     
@@ -571,11 +548,7 @@ def report():
     habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?) AND date BETWEEN ? AND ?",
                             user_id, days[0].strftime("%Y-%m-%d"), days[-1].strftime("%Y-%m-%d"))
     
-    habit_days = {}
-    for row in habit_days_rows:
-        if row["habit_id"] not in habit_days:
-            habit_days[row["habit_id"]] = []
-        habit_days[row["habit_id"]].append(row["weekday"])
+    habit_days = get_habit_days(db, user_id)
     
     habit_week = {}
     habit_stats = {}
@@ -619,13 +592,7 @@ def report():
         deadline = datetime.strptime(goal["deadline"], "%Y-%m-%d").date()
         goal_stats[goal["id"]]["days_left"] = (deadline - today).days
     
-    goal_habits = {}
-    
-    for row in habit_rows:
-        if row["goal_id"]:
-            if row["goal_id"] not in goal_habits:
-                goal_habits[row["goal_id"]] = []
-            goal_habits[row["goal_id"]].append(row)
+    goal_habits = get_goal_habits(habit_rows)
     
     goal_progress = calculate_goal_progress(db, user_id)
     

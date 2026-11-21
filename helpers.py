@@ -22,27 +22,39 @@ def login_required(f):
 def error(message, code):
     return render_template("error.html", message=message, code=code), code
 
-def calculate_goal_progress(db, user_id):
-    goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
-    habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
+def get_habit_days(db, user_id):
     habit_days_rows = db.execute("SELECT weekday, habit_id FROM habit_days WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                user_id)
-    habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                user_id)
-
+                                    user_id)
+    
     habit_days = {}
     for row in habit_days_rows:
         if row["habit_id"] not in habit_days:
             habit_days[row["habit_id"]] = []
         habit_days[row["habit_id"]].append(row["weekday"])
-    
-    
+        
+    return habit_days
+
+def get_goal_habits(habit_rows):
     goal_habits = {}
     for row in habit_rows:
         if row["goal_id"]:
             if row["goal_id"] not in goal_habits:
                 goal_habits[row["goal_id"]] = []
             goal_habits[row["goal_id"]].append(row)
+    
+    return goal_habits
+
+def calculate_goal_progress(db, user_id):
+    goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = ?",
+                            user_id, "active")
+    habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?",
+                            user_id)
+    habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
+                                user_id)
+
+    habit_days = get_habit_days(db, user_id)
+    
+    goal_habits = get_goal_habits(habit_rows)
     
     goal_progress = {}
         
@@ -74,3 +86,7 @@ def calculate_goal_progress(db, user_id):
         goal_progress[row["id"]] = percent
         
     return goal_progress
+
+def update_goal_status(db, user_id):
+    db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?",
+                "inactive", user_id, "active", date.today().strftime("%Y-%m-%d"))
