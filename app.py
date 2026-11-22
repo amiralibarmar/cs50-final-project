@@ -162,8 +162,9 @@ def index():
 @app.route("/habit", methods=["GET", "POST"])
 @login_required
 def habit():
+    user_id = session["user_id"]
+
     if request.method == "POST":
-        user_id = session["user_id"]
         if request.form.get("remove"):
             habit_id = request.form.get("remove")
             goal_habits_count = db.execute("SELECT COUNT(*) AS count FROM habits WHERE user_id = ? AND goal_id IN (SELECT goal_id FROM habits WHERE user_id = ? AND id = ?)",
@@ -188,6 +189,10 @@ def habit():
                 return redirect("/habit")
             if not goal_id:
                 goal_id = None
+            if goal_id:
+                rows = db.execute("SELECT name FROM goals WHERE user_id = ? AND id = ? AND status = ?", user_id, goal_id, "active")
+                if not rows:
+                    return error("Must provide a valid goal", 400)
             for day in weekdays:
                 if day not in VALID_WEEKDAYS:
                     return error("Must provide a valid day of the week", 400)
@@ -202,8 +207,6 @@ def habit():
         return redirect("/habit")
 
     else:
-        user_id = session["user_id"]
-        
         update_goal_status(db, user_id)
         
         rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
@@ -219,8 +222,9 @@ def habit():
 @app.route("/goal", methods=["GET", "POST"])
 @login_required
 def goal():
+    user_id = session["user_id"]
+
     if request.method == "POST":
-        user_id = session["user_id"]
         
         update_goal_status(db, user_id)
         
@@ -307,8 +311,6 @@ def goal():
         return redirect("/goal")
     
     else:
-        user_id = session["user_id"]
-        
         update_goal_status(db, user_id)
         
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
@@ -323,11 +325,12 @@ def goal():
 @app.route("/today", methods=["POST", "GET"])
 @login_required
 def today_page():
+    user_id = session["user_id"]
+    day = date.today()
+    weekday_number = day.weekday()
+    today_date = day.strftime("%Y-%m-%d")
+
     if request.method == "POST":
-        user_id = session["user_id"]
-        day = date.today()
-        weekday_number = day.weekday()
-        today_date = day.strftime("%Y-%m-%d")
         
         if request.form.get("habit_done_toggle"):
             habit_id = request.form.get("habit_done_toggle")
@@ -335,11 +338,16 @@ def today_page():
                                     user_id, habit_id)
             habit_log = db.execute("SELECT habit_id FROM habit_logs WHERE habit_id = ? AND date = ?",
                                     habit_id, today_date)
+            rows = db.execute("SELECT id FROM habit_days WHERE habit_id = ? AND weekday = ?",
+                                habit_id, weekday_number)
             
             if not user_habits:
                 flash("Habit not found")
                 return redirect("/today")
             
+            if not rows:
+                return error("This habit is not scheduled for today", 400)
+
             if len(habit_log) == 0:
                 db.execute("INSERT INTO habit_logs (habit_id, date) VALUES (?, ?)",
                             habit_id, today_date)
@@ -348,7 +356,6 @@ def today_page():
             else:
                 db.execute("DELETE FROM habit_logs WHERE date = ? AND habit_id = ?", today_date, habit_id)
                 return redirect("/today")
-            
 
         elif request.form.get("todo_done_toggle"):
             todo_id = request.form.get("todo_done_toggle")
@@ -410,13 +417,8 @@ def today_page():
         return redirect("/today")
     
     else:
-        user_id = session["user_id"]
-        
         update_goal_status(db, user_id)
         
-        day = date.today()
-        weekday_number = day.weekday()
-        today_date = day.strftime("%Y-%m-%d")
         
         habits = db.execute("SELECT habits.name, habits.id, habits.goal_id FROM habits JOIN habit_days ON habit_days.habit_id = habits.id WHERE  habits.user_id = ? AND habit_days.weekday = ?"
                             , user_id, weekday_number)
@@ -433,8 +435,9 @@ def today_page():
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
 def profile():
+    user_id = session["user_id"]
+
     if request.method == "POST":
-        user_id = session["user_id"]
         
         if request.form.get("logout"):
             session.clear()
@@ -492,7 +495,6 @@ def profile():
         return redirect("/profile")
     
     else:
-        user_id = session["user_id"]
         user_info = db.execute("SELECT username, name, email, created_at FROM users WHERE id = ?", user_id)[0]
         
         return render_template("profile.html", user_info=user_info)
