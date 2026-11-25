@@ -25,12 +25,14 @@
                                     <li>{{ habit["name"] }}</li>
                                 {% endfor %}
                             </ul>
-                            <div class="goal-meta">
-                                <span class="goal-percent">{{ goal_progress[row['id']]|round }}%</span>
-                            </div>
-                            <div class="progress-track">
-                                <div class="progress-fill" style="width: {{ goal_progress[row['id']] }}%;"></div>
-                            </div>
+                            {% if row["status"] == "active" %}
+                                <div class="goal-meta">
+                                    <span class="goal-percent">{{ goal_progress[row['id']]|round }}%</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill" style="width: {{ goal_progress[row['id']] }}%;"></div>
+                                </div>
+                            {% endif %}
                         </div>
                     {% endfor %}
                 </div>

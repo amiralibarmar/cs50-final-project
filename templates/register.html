@@ -8,7 +8,7 @@
     <form class="auth-form" action="/register" method="POST">
         <input class="form-input" type="text" name="name" autocomplete="off" autofocus required placeholder="Name">
         <input class="form-input" type="email" name="email" autocomplete="off" required placeholder="Email">
-        <input class="form-input" type="text" name="username" autocomplete="off" required placeholder="Username">
+        <input class="form-input" type="text" name="username" autocomplete="off" required placeholder="Username" minlength="8" pattern="[A-Za-z0-9_]+">
         <input class="form-input" type="password" name="password" autocomplete="off" required placeholder="Password" minlength="8">
         <input class="form-input" type="password" name="confirmation" autocomplete="off" required placeholder="confirm" minlength="8">
 

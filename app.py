@@ -6,6 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required, error, calculate_goal_progress, update_goal_status, get_habit_days, get_goal_habits
 from calendar import day_abbr
 from datetime import datetime, date, timedelta
+from string import ascii_letters, digits
 
 app = Flask(__name__)
 app.config["SESSION_PERMANENT"] = False
@@ -15,6 +16,8 @@ Session(app)
 db = SQL("sqlite:///habits.db")
 db.execute("PRAGMA foreign_keys = ON")
 
+MIN_USERNAME_LENGTH = 8
+ALLOWED_USERNAME_CHARS = ascii_letters + digits + "_"
 MIN_PASSWORD_LENGTH = 8
 MIN_HABITS_PER_GOAL = 3
 MAX_ACTIVE_GOALS = 2
@@ -75,6 +78,15 @@ def register():
             return error("Must provide your email", 400)
         if not username:
             return error("Must provide your username", 400)
+        
+        if len(username) < MIN_USERNAME_LENGTH:
+            flash(f"Username must be at least {MIN_USERNAME_LENGTH} characters")
+            return redirect("/register")
+        for char in username:
+            if char not in ALLOWED_USERNAME_CHARS:
+                flash("Username can only contain English letters, numbers, and underscores")
+                return redirect("/register")
+        
         if not password:
             return error("Must provide your password", 400)
         if not confirmation:
@@ -117,7 +129,8 @@ def index():
     update_goal_status(db, user_id)
         
     goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
-    habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
+    habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ? AND (goal_id IS NULL OR goal_id IN (SELECT id FROM goals WHERE user_id = ? AND status = ?))",
+                            user_id, user_id, "active")
     habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
                                 user_id)
     
@@ -178,7 +191,7 @@ def habit():
             return redirect("/habit")
         
         elif request.form.get("add"):
-            habit_name = request.form.get("habit_name")
+            habit_name = request.form.get("habit_name", "").strip()
             goal_id = request.form.get("goal_id")
             weekdays = request.form.getlist("weekdays")
             
@@ -209,8 +222,8 @@ def habit():
     else:
         update_goal_status(db, user_id)
         
-        rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
-                            user_id)
+        rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ? AND (goals.id IS NULL OR goals.status = ?)",
+                            user_id, "active")
         goals = db.execute("SELECT name, id FROM goals WHERE user_id = ? AND status = ?",
                             user_id, "active")
 
@@ -245,9 +258,9 @@ def goal():
             except ValueError:
                 return error("Must provide a valid date", 400)
             
-            rows = db.execute("SELECT deadline FROM goals WHERE user_id = ? AND goals.id = ? AND status = ?", user_id, goal_id, "active")
+            rows = db.execute("SELECT deadline, status FROM goals WHERE user_id = ? AND goals.id = ?", user_id, goal_id)
             if not rows:
-                flash("Goal not found or no longer active")
+                flash("Goal not found")
                 return redirect("/goal")
             current_deadline = datetime.strptime(rows[0]["deadline"], "%Y-%m-%d").date()
             
@@ -255,12 +268,19 @@ def goal():
                 flash("New deadline must be after today and the current deadline")
                 return redirect("/goal")
             
-            db.execute("UPDATE goals SET deadline = ? WHERE user_id = ? AND goals.id = ?", new_date, user_id, goal_id)
+            if rows[0]["status"] == "inactive":
+                current_active_goals = db.execute("SELECT COUNT(*) AS count FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
+                if current_active_goals[0]["count"] >= MAX_ACTIVE_GOALS:
+                    flash(f"You can only have {MAX_ACTIVE_GOALS} active goals")
+                    return redirect("/goal")
+
+            db.execute("UPDATE goals SET deadline = ?, status = ? WHERE user_id = ? AND goals.id = ?", new_date, "active", user_id, goal_id)
+            flash("Deadline extended successfully")
             return redirect("/goal")
     
         elif request.form.get("add"):
             #add goal
-            goal_name = request.form.get("goal_name")
+            goal_name = request.form.get("goal_name", "").strip()
             deadline = request.form.get("deadline")
             habits = []
             weekdays = []
@@ -278,7 +298,7 @@ def goal():
                 return redirect("/goal")
     
             for i in range(MIN_HABITS_PER_GOAL):
-                habit = request.form.get(f"habit{i}")
+                habit = request.form.get(f"habit{i}", "").strip()
                 if not habit:
                     return error("Must provide a name for habit", 400)
                 habits.append(habit)
@@ -314,7 +334,7 @@ def goal():
         update_goal_status(db, user_id)
         
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
-        goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = 'active'", user_id)
+        goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ?", user_id)
         
         goal_habits = get_goal_habits(habit_rows)
         
@@ -420,8 +440,8 @@ def today_page():
         update_goal_status(db, user_id)
         
         
-        habits = db.execute("SELECT habits.name, habits.id, habits.goal_id FROM habits JOIN habit_days ON habit_days.habit_id = habits.id WHERE  habits.user_id = ? AND habit_days.weekday = ?"
-                            , user_id, weekday_number)
+        habits = db.execute("SELECT habits.name, habits.id, habits.goal_id FROM habits JOIN habit_days ON habit_days.habit_id = habits.id WHERE  habits.user_id = ? AND habit_days.weekday = ? AND (habits.goal_id IS NULL OR habits.goal_id IN (SELECT id FROM goals WHERE user_id = ? AND status = ?))"
+                            , user_id, weekday_number, user_id, "active")
         habit_logs_rows = db.execute("SELECT habit_logs.habit_id FROM habit_logs JOIN habits ON habits.id = habit_logs.habit_id WHERE habits.user_id = ? AND habit_logs.date = ?"
                                 ,user_id, today_date)
         goal_rows = db.execute("SELECT name, id FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
@@ -538,8 +558,8 @@ def report():
     
     update_goal_status(db, user_id)
     
-    habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id, goals.id AS goal_id, habits.created_at AS habit_created_at FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ?",
-                                user_id)
+    habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id, goals.id AS goal_id, habits.created_at AS habit_created_at FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ? AND (goals.id IS NULL OR goals.status = ?)",
+                            user_id, "active")
     goal_rows = db.execute("SELECT id, name, deadline, created_at FROM goals WHERE user_id = ? AND status = 'active'",
                             user_id)
     
