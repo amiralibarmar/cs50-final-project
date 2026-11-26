@@ -3,7 +3,7 @@ from flask import Flask, flash, redirect, render_template, request, session
 from flask_session import Session
 from math import ceil
 from werkzeug.security import check_password_hash, generate_password_hash
-from helpers import login_required, error, calculate_goal_progress, update_goal_status, get_habit_days, get_goal_habits
+from helpers import login_required, error, calculate_goal_progress, update_goal_status, get_habit_days, get_goal_habits, utc_to_local_date
 from calendar import day_abbr
 from datetime import datetime, date, timedelta
 from string import ascii_letters, digits
@@ -149,11 +149,15 @@ def index():
         for habit in habit_list:
             statuses = []
             days = habit_days.get(habit["id"], [])
+            habit_started_at = utc_to_local_date(habit["created_at"])
             for day in week_dates:
                 if day.weekday() not in days:
                     statuses.append("off")
                     continue
                 else:
+                    if day < habit_started_at:
+                        statuses.append("before")
+                        continue
                     for row in habit_logs_rows:
                         if row["habit_id"] == habit["id"] and row["date"] == day.strftime("%Y-%m-%d"):
                             statuses.append("done")
@@ -169,8 +173,6 @@ def index():
             habit_week[habit["id"]] = statuses
     
     return render_template("index.html", goal_rows=goal_rows, habit_rows=habit_rows, goal_habits=goal_habits, goal_progress=goal_progress, day_abbr=day_abbr, habit_week=habit_week)
-
-
 
 @app.route("/habit", methods=["GET", "POST"])
 @login_required
@@ -578,7 +580,7 @@ def report():
     for habit in habit_rows:
         statuses = []
         scheduled = habit_days.get(habit["id"], [])
-        habit_started_at = datetime.strptime(habit["habit_created_at"], "%Y-%m-%d %H:%M:%S").date()
+        habit_started_at = utc_to_local_date(habit["habit_created_at"])
         for day in days:
             if day.weekday() not in scheduled:
                 statuses.append("off")

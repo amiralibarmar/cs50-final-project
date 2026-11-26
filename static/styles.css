@@ -492,7 +492,8 @@ body {
 .week-grid .cell-done,
 .week-grid .cell-missed,
 .week-grid .cell-upcoming,
-.week-grid .cell-today {
+.week-grid .cell-today,
+.week-grid .cell-before {
     height: 34px;
     line-height: 34px;
     border-radius: 8px;
@@ -525,6 +526,11 @@ body {
 .week-grid .cell-today {
     background-color: var(--color-surface);
     border: 2px solid var(--color-accent);
+    color: var(--color-muted);
+}
+
+.week-grid .cell-before {
+    background-color: var(--color-border);
     color: var(--color-muted);
 }
 
@@ -1321,7 +1327,8 @@ body {
     .week-grid .cell-done,
     .week-grid .cell-missed,
     .week-grid .cell-upcoming,
-    .week-grid .cell-today {
+    .week-grid .cell-today,
+    .week-grid .cell-before {
         height: 28px;
         line-height: 28px;
         font-size: 0.5rem;

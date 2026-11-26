@@ -1,6 +1,6 @@
 from flask import redirect, render_template, session
 from functools import wraps
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 
 def login_required(f):
     """
@@ -16,6 +16,12 @@ def login_required(f):
         return f(*args, **kwargs)
 
     return decorated_function
+
+def utc_to_local_date(created_at):
+    utc_time = datetime.strptime(created_at, "%Y-%m-%d %H:%M:%S")
+    utc_time = utc_time.replace(tzinfo=timezone.utc)
+    local_time = utc_time.astimezone()
+    return local_time.date()
 
 def error(message, code):
     return render_template("error.html", message=message, code=code), code
@@ -63,7 +69,7 @@ def calculate_goal_progress(db, user_id):
         
         for habit in habit_ids:
             weekdays = habit_days.get(habit["id"], [])
-            start = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").date()
+            start = utc_to_local_date(row["created_at"])
             today = date.today()
             num_days = (today - start).days
             
