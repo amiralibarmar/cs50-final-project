@@ -190,6 +190,7 @@ def habit():
                 return redirect("/habit")
             
             db.execute("DELETE FROM habits WHERE habits.id = ? AND habits.user_id = ?", habit_id, user_id)
+            flash("Habit removed successfully")
             return redirect("/habit")
         
         elif request.form.get("add"):
@@ -198,7 +199,8 @@ def habit():
             weekdays = request.form.getlist("weekdays")
             
             if not habit_name:
-                return error("Must provide a name for habit", 400)
+                flash("Habit name cannot be empty")
+                return redirect("/habit")
             if not weekdays:
                 flash("Choose at least one day of the week")
                 return redirect("/habit")
@@ -218,6 +220,7 @@ def habit():
             for day in weekdays:
                 db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", new_habit_id, day)
             
+            flash("Habit added successfully")
             return redirect("/habit")
         return redirect("/habit")
 
@@ -247,6 +250,7 @@ def goal():
             goal_id = request.form.get("delete")
             db.execute("DELETE FROM habits WHERE user_id = ? AND goal_id = ?", user_id, goal_id)
             db.execute("DELETE FROM goals WHERE user_id = ? AND goals.id = ?", user_id, goal_id)
+            flash("Goal deleted successfully")
             return redirect("/goal")
         
         elif request.form.get("extend"):
@@ -288,7 +292,8 @@ def goal():
             weekdays = []
             
             if not goal_name:
-                return error("Must provide a name for goal", 400)
+                flash("Goal name cannot be empty")
+                return redirect("/goal")
             if not deadline:
                 return error("Must provide a deadline for your goal", 400)
             try:
@@ -302,7 +307,8 @@ def goal():
             for i in range(MIN_HABITS_PER_GOAL):
                 habit = request.form.get(f"habit{i}", "").strip()
                 if not habit:
-                    return error("Must provide a name for habit", 400)
+                    flash("Habit name cannot be empty")
+                    return redirect("/goal")
                 habits.append(habit)
                 
                 weekday = request.form.getlist(f"weekdays{i}")
@@ -328,6 +334,7 @@ def goal():
                 for day in weekdays[i]:
                     db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", habit_id, day)
             
+            flash("Goal added successfully")
             return redirect("/goal")
 
         return redirect("/goal")
@@ -434,6 +441,7 @@ def today_page():
                 return redirect("/today")
             
             db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)", user_id, journal_content, journal_date)
+            flash("Journal added successfully")
             return redirect("/journal")
         
         return redirect("/today")
@@ -496,6 +504,7 @@ def profile():
             
             new_hash = generate_password_hash(new)
             db.execute("UPDATE users SET hash = ? WHERE id = ?", new_hash, user_id)
+            flash("Password changed successfully, please log in again")
             return redirect("/login")
         
         if request.form.get("delete_account"):
