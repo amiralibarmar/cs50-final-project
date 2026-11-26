@@ -41,7 +41,7 @@ def login():
     session.pop("user_id", None)
     
     if request.method == "POST":
-        username_email = request.form.get("username_email")
+        username_email = request.form.get("username_email", "").strip().lower()
         password = request.form.get("password")
         
         if not username_email:
@@ -66,9 +66,9 @@ def login():
 @app.route("/register", methods=["POST", "GET"])
 def register():
     if request.method == "POST":
-        name = request.form.get("name")
-        email = request.form.get("email")
-        username = request.form.get("username")
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        username = request.form.get("username", "").strip().lower()
         password = request.form.get("password")
         confirmation = request.form.get("confirmation")
         
@@ -527,6 +527,7 @@ def profile():
     
     else:
         user_info = db.execute("SELECT username, name, email, created_at FROM users WHERE id = ?", user_id)[0]
+        user_info["created_at"] = utc_to_local_date(user_info["created_at"])
         
         return render_template("profile.html", user_info=user_info)
 
