@@ -11,16 +11,16 @@
                 <h2><a href="/goal">Goals</a></h2>
                 <div class="goal-cards">
                     {% for row in goal_rows %}
-                    <div class="goal-card">
-                        <h3>{{ row["name"] }}</h3>
-                        <div class="goal-meta">
-                            <span class="habit-count">{{ goal_habits.get(row['id'], [])|length }} habits</span>
-                            <span class="goal-percent">{{ goal_progress[row['id']]|round }}%</span>
+                        <div class="goal-card">
+                            <h3>{{ row["name"] }}</h3>
+                            <div class="goal-meta">
+                                <span class="habit-count">{{ goal_habits.get(row['id'], [])|length }} habits</span>
+                                <span class="goal-percent">{{ goal_progress[row['id']]|round }}%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width: {{ goal_progress[row['id']] }}%;"></div>
+                            </div>
                         </div>
-                        <div class="progress-track">
-                            <div class="progress-fill" style="width: {{ goal_progress[row['id']] }}%;"></div>
-                        </div>
-                    </div>
                     {% endfor %}
                 </div>
             </div>
@@ -33,27 +33,27 @@
                         <tr>
                             <th></th>
                             {% for day in day_abbr %}
-                            <th>{{ day }}</th>
+                                <th>{{ day }}</th>
                             {% endfor %}
                         </tr>
                     </thead>
                     <tbody>
                         {% for habits_list in goal_habits.values() %}
                             {% for habit in habits_list %}
-                            <tr>
-                                <td>{{ habit["name"] }}</td>
-                                {% for status in habit_week[habit["id"]] %}
-                                <td class="cell-{{ status }}">
-                                    {% if status == "off" %}off
-                                    {% elif status == "upcoming" %}upcoming
-                                    {% elif status == "today" %}today
-                                    {% elif status == "done" %}done
-                                    {% elif status == "missed" %}missed
-                                    {% elif status == "before" %}n/a
-                                    {% endif %}
-                                </td>
-                                {% endfor %}
-                            </tr>
+                                <tr>
+                                    <td>{{ habit["name"] }}</td>
+                                    {% for status in habit_week[habit["id"]] %}
+                                        <td class="cell-{{ status }}">
+                                            {% if status == "off" %}off
+                                            {% elif status == "upcoming" %}upcoming
+                                            {% elif status == "today" %}today
+                                            {% elif status == "done" %}done
+                                            {% elif status == "missed" %}missed
+                                            {% elif status == "before" %}n/a
+                                            {% endif %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
                             {% endfor %}
                         {% endfor %}
                     </tbody>
@@ -65,7 +65,7 @@
             <h2><a href="/habit">Habits</a></h2>
             <div class="habit-cards">
                 {% for row in habit_rows %}
-                <div class="habit-card-mini">{{ row["name"] }}</div>
+                    <div class="habit-card-mini">{{ row["name"] }}</div>
                 {% endfor %}
             </div>
         </aside>

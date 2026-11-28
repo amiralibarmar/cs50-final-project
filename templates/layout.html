@@ -1,62 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{% endblock %} - Habit Tracker</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-</head>
-<body>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}{% endblock %} - Habit Tracker</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    </head>
+    <body>
 
-    <header class="site-header">
-        <div class="site-name">
-            <a href="/">Habit Tracker</a>
-        </div>
-        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Menu">&#9776;</button>
-        <nav class="site-nav">
-            {% if session.user_id %}
-                <a href="/goal">Goal</a>
-                <a href="/habit">Habit</a>
-                <a href="/today">Today</a>
-                <a href="/journal">Journal</a>
-                <a href="/report">Report</a>
-                <a href="/profile">Profile</a>
-            {% else %}
-                <a href="/login">Login</a>
-                <a href="/register">Register</a>
-            {% endif %}
-        </nav>
-    </header>
+        <header class="site-header">
+            <div class="site-name">
+                <a href="/">Habit Tracker</a>
+            </div>
+            <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Menu">&#9776;</button>
+            <nav class="site-nav">
+                {% if session.user_id %}
+                    <a href="/goal">Goal</a>
+                    <a href="/habit">Habit</a>
+                    <a href="/today">Today</a>
+                    <a href="/journal">Journal</a>
+                    <a href="/report">Report</a>
+                    <a href="/profile">Profile</a>
+                {% else %}
+                    <a href="/login">Login</a>
+                    <a href="/register">Register</a>
+                {% endif %}
+            </nav>
+        </header>
 
-    <main class="site-main">
-        {% for message in get_flashed_messages() %}
-            <p class="flash-message">{{ message }}</p>
-        {% endfor %}
-        {% block main %}{% endblock %}
-    </main>
+        <main class="site-main">
+            {% for message in get_flashed_messages() %}
+                <p class="flash-message">{{ message }}</p>
+            {% endfor %}
+            {% block main %}{% endblock %}
+        </main>
 
-    <footer class="site-footer">
-        <p>&copy; Habit Tracker</p>
-    </footer>
+        <footer class="site-footer">
+            <p>&copy; Habit Tracker</p>
+        </footer>
 
-    {% block script %}{% endblock %}
+        {% block script %}{% endblock %}
 
-    <script>
-        document.querySelector("#menu-toggle").addEventListener("click", function () {
-            document.querySelector(".site-nav").classList.toggle("open");
-        });
-    </script>
+        <script>
+            document.querySelector("#menu-toggle").addEventListener("click", function () {
+                document.querySelector(".site-nav").classList.toggle("open");
+            });
+        </script>
 
-    <script>
-        document.querySelectorAll(".flash-message").forEach(function (message) {
-            setTimeout(function () {
-                message.classList.add("fade-out");
+        <script>
+            document.querySelectorAll(".flash-message").forEach(function (message) {
                 setTimeout(function () {
-                    message.remove();
-                }, 500);
-            }, 4000);
-        });
-    </script>
+                    message.classList.add("fade-out");
+                    setTimeout(function () {
+                        message.remove();
+                    }, 500);
+                }, 4000);
+            });
+        </script>
 
-</body>
+    </body>
 </html>

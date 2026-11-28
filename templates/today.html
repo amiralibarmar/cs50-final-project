@@ -35,16 +35,16 @@
                     {% endfor %}
                     <input type="hidden" name="todo_done_toggle" id="todo-done-toggle" value="">
                 </form>
-                
+
                 <form action="/today" method="POST" id="todo-add" class="todo-add-form">
                     <label for="add-todo" class="todo-add-label">Add a todo</label>
                     <input class="form-input" type="text" name="add_todo" id="add-todo" placeholder="New todo" autocomplete="off" required>
                     <button class="btn" type="submit">Add todo</button>
                 </form>
             </div>
-            
+
         </aside>
-        
+
         <div id="journal" class="today-journal">
             <h2>Today's Journal</h2>
             <form action="/today" method="POST" id="journal-form">

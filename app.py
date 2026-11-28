@@ -29,6 +29,7 @@ JOURNALS_PER_PAGE = 20
 REPORT_DAYS = 7
 VALID_WEEKDAYS = [f"{i}" for i in range(7)]
 
+
 @app.after_request
 def after_request(response):
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -36,32 +37,35 @@ def after_request(response):
     response.headers["Pragma"] = "no-cache"
     return response
 
+
 @app.route("/login", methods=["POST", "GET"])
 def login():
     session.pop("user_id", None)
-    
+
     if request.method == "POST":
         username_email = request.form.get("username_email", "").strip().lower()
         password = request.form.get("password")
-        
+
         if not username_email:
             return error("Must provide your username", 400)
         if not password:
             return error("Must provide your password", 400)
-        
-        rows = db.execute("SELECT * FROM users WHERE username = ? OR email = ?", username_email, username_email)
-        
+
+        rows = db.execute("SELECT * FROM users WHERE username = ? OR email = ?",
+                          username_email, username_email)
+
         if len(rows) != 1 or not check_password_hash(rows[0]["hash"], password):
             flash("Invalid username or password")
             return redirect("/login")
-        
+
         session["user_id"] = rows[0]["id"]
-        
+
         flash("Logged in successfully")
         return redirect("/")
-    
+
     else:
         return render_template("login.html")
+
 
 @app.route("/register", methods=["POST", "GET"])
 def register():
@@ -71,14 +75,14 @@ def register():
         username = request.form.get("username", "").strip().lower()
         password = request.form.get("password")
         confirmation = request.form.get("confirmation")
-        
+
         if not name:
             return error("Must provide your name", 400)
         if not email:
             return error("Must provide your email", 400)
         if not username:
             return error("Must provide your username", 400)
-        
+
         if len(username) < MIN_USERNAME_LENGTH:
             flash(f"Username must be at least {MIN_USERNAME_LENGTH} characters")
             return redirect("/register")
@@ -86,7 +90,7 @@ def register():
             if char not in ALLOWED_USERNAME_CHARS:
                 flash("Username can only contain English letters, numbers, and underscores")
                 return redirect("/register")
-        
+
         if not password:
             return error("Must provide your password", 400)
         if not confirmation:
@@ -96,55 +100,58 @@ def register():
             return redirect("/register")
         if len(password) < MIN_PASSWORD_LENGTH:
             return error(f"Password must be at least {MIN_PASSWORD_LENGTH} characters", 400)
-        
+
         rows_username = db.execute("SELECT * FROM users WHERE username = ?", username)
-        
+
         if len(rows_username) != 0:
             flash("Username is already taken")
             return redirect("/register")
-        
-        rows_email =  db.execute("SELECT * FROM users WHERE email = ?", email)
-        
+
+        rows_email = db.execute("SELECT * FROM users WHERE email = ?", email)
+
         if len(rows_email) != 0:
             flash("An account with this email already exists")
             return redirect("/register")
-        
+
         hash = generate_password_hash(password)
-        db.execute("INSERT INTO users (name, email, username, hash) VALUES (?, ?, ?, ?)", name, email, username, hash)
-        
+        db.execute("INSERT INTO users (name, email, username, hash) VALUES (?, ?, ?, ?)",
+                   name, email, username, hash)
+
         user_id = db.execute("SELECT id FROM users WHERE username = ?", username)[0]["id"]
         session["user_id"] = user_id
-        
+
         flash("Registered successfully")
         return redirect("/")
 
     else:
         return render_template("register.html")
 
+
 @app.route("/", methods=["GET"])
 @login_required
 def index():
     user_id = session["user_id"]
-    
+
     update_goal_status(db, user_id)
-        
-    goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
+
+    goal_rows = db.execute(
+        "SELECT * FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
     habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ? AND (goal_id IS NULL OR goal_id IN (SELECT id FROM goals WHERE user_id = ? AND status = ?))",
                             user_id, user_id, "active")
     habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?)",
-                                user_id)
-    
+                                 user_id)
+
     habit_days = get_habit_days(db, user_id)
-    
+
     goal_habits = get_goal_habits(habit_rows)
-    
+
     goal_progress = calculate_goal_progress(db, user_id)
-    
+
     today = date.today()
     monday = today - timedelta(days=today.weekday())
     week_dates = [monday + timedelta(days=i) for i in range(7)]
     habit_week = {}
-    
+
     for habit_list in goal_habits.values():
         for habit in habit_list:
             statuses = []
@@ -171,8 +178,9 @@ def index():
                             statuses.append("missed")
 
             habit_week[habit["id"]] = statuses
-    
+
     return render_template("index.html", goal_rows=goal_rows, habit_rows=habit_rows, goal_habits=goal_habits, goal_progress=goal_progress, day_abbr=day_abbr, habit_week=habit_week)
+
 
 @app.route("/habit", methods=["GET", "POST"])
 @login_required
@@ -183,21 +191,23 @@ def habit():
         if request.form.get("remove"):
             habit_id = request.form.get("remove")
             goal_habits_count = db.execute("SELECT COUNT(*) AS count FROM habits WHERE user_id = ? AND goal_id IN (SELECT goal_id FROM habits WHERE user_id = ? AND id = ?)",
-                                            user_id, user_id, habit_id)[0]["count"]
-            
+                                           user_id, user_id, habit_id)[0]["count"]
+
             if 0 < goal_habits_count <= MIN_HABITS_PER_GOAL:
-                flash(f"You cannot remove this habit because its goal needs at least {MIN_HABITS_PER_GOAL} habits")
+                flash(
+                    f"You cannot remove this habit because its goal needs at least {MIN_HABITS_PER_GOAL} habits")
                 return redirect("/habit")
-            
-            db.execute("DELETE FROM habits WHERE habits.id = ? AND habits.user_id = ?", habit_id, user_id)
+
+            db.execute("DELETE FROM habits WHERE habits.id = ? AND habits.user_id = ?",
+                       habit_id, user_id)
             flash("Habit removed successfully")
             return redirect("/habit")
-        
+
         elif request.form.get("add"):
             habit_name = request.form.get("habit_name", "").strip()
             goal_id = request.form.get("goal_id")
             weekdays = request.form.getlist("weekdays")
-            
+
             if not habit_name:
                 flash("Habit name cannot be empty")
                 return redirect("/habit")
@@ -207,7 +217,8 @@ def habit():
             if not goal_id:
                 goal_id = None
             if goal_id:
-                rows = db.execute("SELECT name FROM goals WHERE user_id = ? AND id = ? AND status = ?", user_id, goal_id, "active")
+                rows = db.execute(
+                    "SELECT name FROM goals WHERE user_id = ? AND id = ? AND status = ?", user_id, goal_id, "active")
                 if not rows:
                     return error("Must provide a valid goal", 400)
             for day in weekdays:
@@ -215,25 +226,27 @@ def habit():
                     return error("Must provide a valid day of the week", 400)
             if len(weekdays) != len(set(weekdays)):
                 return error("A day cannot be selected more than once", 400)
-            
-            new_habit_id = db.execute("INSERT INTO habits (user_id, goal_id, name) VALUES (?, ?, ?)", user_id, goal_id, habit_name)
+
+            new_habit_id = db.execute(
+                "INSERT INTO habits (user_id, goal_id, name) VALUES (?, ?, ?)", user_id, goal_id, habit_name)
             for day in weekdays:
-                db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", new_habit_id, day)
-            
+                db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)",
+                           new_habit_id, day)
+
             flash("Habit added successfully")
             return redirect("/habit")
         return redirect("/habit")
 
     else:
         update_goal_status(db, user_id)
-        
+
         rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ? AND (goals.id IS NULL OR goals.status = ?)",
-                            user_id, "active")
+                          user_id, "active")
         goals = db.execute("SELECT name, id FROM goals WHERE user_id = ? AND status = ?",
-                            user_id, "active")
+                           user_id, "active")
 
         habit_days = get_habit_days(db, user_id)
-        
+
         return render_template("habit.html", rows=rows, goals=goals, habit_days=habit_days, day_names=day_abbr)
 
 
@@ -243,54 +256,57 @@ def goal():
     user_id = session["user_id"]
 
     if request.method == "POST":
-        
+
         update_goal_status(db, user_id)
-        
+
         if request.form.get("delete"):
             goal_id = request.form.get("delete")
             db.execute("DELETE FROM habits WHERE user_id = ? AND goal_id = ?", user_id, goal_id)
             db.execute("DELETE FROM goals WHERE user_id = ? AND goals.id = ?", user_id, goal_id)
             flash("Goal deleted successfully")
             return redirect("/goal")
-        
+
         elif request.form.get("extend"):
             goal_id = request.form.get("extend")
             new_date = request.form.get("new_date")
             if not new_date:
                 return error("Must provide a new deadline", 400)
-        
+
             try:
                 d = datetime.strptime(new_date, "%Y-%m-%d").date()
             except ValueError:
                 return error("Must provide a valid date", 400)
-            
-            rows = db.execute("SELECT deadline, status FROM goals WHERE user_id = ? AND goals.id = ?", user_id, goal_id)
+
+            rows = db.execute(
+                "SELECT deadline, status FROM goals WHERE user_id = ? AND goals.id = ?", user_id, goal_id)
             if not rows:
                 flash("Goal not found")
                 return redirect("/goal")
             current_deadline = datetime.strptime(rows[0]["deadline"], "%Y-%m-%d").date()
-            
+
             if d <= current_deadline or d <= date.today():
                 flash("New deadline must be after today and the current deadline")
                 return redirect("/goal")
-            
+
             if rows[0]["status"] == "inactive":
-                current_active_goals = db.execute("SELECT COUNT(*) AS count FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
+                current_active_goals = db.execute(
+                    "SELECT COUNT(*) AS count FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
                 if current_active_goals[0]["count"] >= MAX_ACTIVE_GOALS:
                     flash(f"You can only have {MAX_ACTIVE_GOALS} active goals")
                     return redirect("/goal")
 
-            db.execute("UPDATE goals SET deadline = ?, status = ? WHERE user_id = ? AND goals.id = ?", new_date, "active", user_id, goal_id)
+            db.execute("UPDATE goals SET deadline = ?, status = ? WHERE user_id = ? AND goals.id = ?",
+                       new_date, "active", user_id, goal_id)
             flash("Deadline extended successfully")
             return redirect("/goal")
-    
+
         elif request.form.get("add"):
-            #add goal
+            # add goal
             goal_name = request.form.get("goal_name", "").strip()
             deadline = request.form.get("deadline")
             habits = []
             weekdays = []
-            
+
             if not goal_name:
                 flash("Goal name cannot be empty")
                 return redirect("/goal")
@@ -303,53 +319,57 @@ def goal():
             if d <= date.today():
                 flash("Deadline must be after today")
                 return redirect("/goal")
-    
+
             for i in range(MIN_HABITS_PER_GOAL):
                 habit = request.form.get(f"habit{i}", "").strip()
                 if not habit:
                     flash("Habit name cannot be empty")
                     return redirect("/goal")
                 habits.append(habit)
-                
+
                 weekday = request.form.getlist(f"weekdays{i}")
                 if not weekday:
                     flash("Choose at least one day of the week for each habit")
                     return redirect("/goal")
                 weekdays.append(weekday)
-                
+
                 for day in weekday:
                     if day not in VALID_WEEKDAYS:
                         return error("Must provide a valid day of the week", 400)
                 if len(weekday) != len(set(weekday)):
                     return error("A day cannot be selected more than once", 400)
-            
-            goal_count = db.execute("SELECT COUNT(*) AS count FROM goals WHERE user_id= ? AND status = ?", user_id, "active")[0]["count"]
+
+            goal_count = db.execute(
+                "SELECT COUNT(*) AS count FROM goals WHERE user_id= ? AND status = ?", user_id, "active")[0]["count"]
             if goal_count >= MAX_ACTIVE_GOALS:
                 flash(f"You can only have {MAX_ACTIVE_GOALS} active goals")
                 return redirect("/goal")
-            
-            goal_id = db.execute("INSERT INTO goals (user_id, name, deadline) VALUES (?, ?, ?)", user_id, goal_name, deadline)
+
+            goal_id = db.execute(
+                "INSERT INTO goals (user_id, name, deadline) VALUES (?, ?, ?)", user_id, goal_name, deadline)
             for i in range(len(habits)):
-                habit_id = db.execute("INSERT INTO habits (user_id, goal_id, name) VALUES (?, ?, ?)", user_id, goal_id, habits[i])
+                habit_id = db.execute(
+                    "INSERT INTO habits (user_id, goal_id, name) VALUES (?, ?, ?)", user_id, goal_id, habits[i])
                 for day in weekdays[i]:
                     db.execute("INSERT INTO habit_days (habit_id, weekday) VALUES (?, ?)", habit_id, day)
-            
+
             flash("Goal added successfully")
             return redirect("/goal")
 
         return redirect("/goal")
-    
+
     else:
         update_goal_status(db, user_id)
-        
+
         habit_rows = db.execute("SELECT * FROM habits WHERE user_id = ?", user_id)
         goal_rows = db.execute("SELECT * FROM goals WHERE user_id = ?", user_id)
-        
+
         goal_habits = get_goal_habits(habit_rows)
-        
+
         goal_progress = calculate_goal_progress(db, user_id)
-        
+
         return render_template("goal.html", goals=goal_rows, goal_habits=goal_habits, goal_progress=goal_progress, MIN_HABITS_PER_GOAL=MIN_HABITS_PER_GOAL)
+
 
 @app.route("/today", methods=["POST", "GET"])
 @login_required
@@ -360,35 +380,37 @@ def today_page():
     today_date = day.strftime("%Y-%m-%d")
 
     if request.method == "POST":
-        
+
         if request.form.get("habit_done_toggle"):
             habit_id = request.form.get("habit_done_toggle")
             user_habits = db.execute("SELECT user_id FROM habits WHERE user_id = ? AND id = ?",
-                                    user_id, habit_id)
+                                     user_id, habit_id)
             habit_log = db.execute("SELECT habit_id FROM habit_logs WHERE habit_id = ? AND date = ?",
-                                    habit_id, today_date)
+                                   habit_id, today_date)
             rows = db.execute("SELECT id FROM habit_days WHERE habit_id = ? AND weekday = ?",
-                                habit_id, weekday_number)
-            
+                              habit_id, weekday_number)
+
             if not user_habits:
                 flash("Habit not found")
                 return redirect("/today")
-            
+
             if not rows:
                 return error("This habit is not scheduled for today", 400)
 
             if len(habit_log) == 0:
                 db.execute("INSERT INTO habit_logs (habit_id, date) VALUES (?, ?)",
-                            habit_id, today_date)
+                           habit_id, today_date)
                 return redirect("/today")
-            
+
             else:
-                db.execute("DELETE FROM habit_logs WHERE date = ? AND habit_id = ?", today_date, habit_id)
+                db.execute("DELETE FROM habit_logs WHERE date = ? AND habit_id = ?",
+                           today_date, habit_id)
                 return redirect("/today")
 
         elif request.form.get("todo_done_toggle"):
             todo_id = request.form.get("todo_done_toggle")
-            db.execute("UPDATE todos SET is_done = 1 - is_done WHERE user_id = ? AND id = ?", user_id, todo_id)
+            db.execute(
+                "UPDATE todos SET is_done = 1 - is_done WHERE user_id = ? AND id = ?", user_id, todo_id)
             return redirect("/today")
 
         elif request.form.get("add_todo"):
@@ -397,70 +419,73 @@ def today_page():
                 flash("Todo cannot be empty")
                 return redirect("/today")
 
-            db.execute("INSERT INTO todos (content, user_id, date) VALUES (?, ?, ?) ", content, user_id, today_date)
+            db.execute("INSERT INTO todos (content, user_id, date) VALUES (?, ?, ?) ",
+                       content, user_id, today_date)
             return redirect("/today")
 
         elif request.form.get("remove_todo"):
             todo_id = request.form.get("remove_todo")
             db.execute("DELETE FROM todos WHERE user_id = ? AND id = ?", user_id, todo_id)
             return redirect("/today")
-        
+
         elif request.form.get("add_journal"):
             journal_entry = request.form.get("add_journal")
             journal_content = journal_entry.strip()
             journal_date = request.form.get("journal_date")
-            
+
             if not journal_content:
                 flash("Journal cannot be empty")
                 return redirect("/today")
-            
+
             if len(journal_content) > MAX_JOURNAL_LENGTH:
                 return error(f"Journal cannot be longer than {MAX_JOURNAL_LENGTH} characters", 400)
-            
+
             if not journal_date:
                 journal_date = today_date
-            
+
             else:
                 try:
                     d = datetime.strptime(journal_date, "%Y-%m-%d").date()
                 except ValueError:
                     return error("Must provide a valid date", 400)
-                
+
                 if d > date.today():
                     flash("Journal date cannot be in the future")
                     return redirect("/today")
-                
-                a_week_ago = (day - timedelta(days=JOURNAL_BACKDATE_DAYS)).strftime("%Y-%m-%d") 
+
+                a_week_ago = (day - timedelta(days=JOURNAL_BACKDATE_DAYS)).strftime("%Y-%m-%d")
                 if journal_date < a_week_ago:
                     flash(f"Journal date cannot be more than {JOURNAL_BACKDATE_DAYS} days ago")
                     return redirect("/today")
-            
-            journal_rows = db.execute("SELECT id FROM journal_entries WHERE user_id = ? AND date = ?", user_id, journal_date)
+
+            journal_rows = db.execute(
+                "SELECT id FROM journal_entries WHERE user_id = ? AND date = ?", user_id, journal_date)
             if len(journal_rows) >= MAX_JOURNALS_PER_DAY:
                 flash(f"You can write at most {MAX_JOURNALS_PER_DAY} journals per day")
                 return redirect("/today")
-            
-            db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)", user_id, journal_content, journal_date)
+
+            db.execute("INSERT INTO journal_entries (user_id, content, date) VALUES (?, ?, ?)",
+                       user_id, journal_content, journal_date)
             flash("Journal added successfully")
             return redirect("/journal")
-        
+
         return redirect("/today")
-    
+
     else:
         update_goal_status(db, user_id)
-        
-        
-        habits = db.execute("SELECT habits.name, habits.id, habits.goal_id FROM habits JOIN habit_days ON habit_days.habit_id = habits.id WHERE  habits.user_id = ? AND habit_days.weekday = ? AND (habits.goal_id IS NULL OR habits.goal_id IN (SELECT id FROM goals WHERE user_id = ? AND status = ?))"
-                            , user_id, weekday_number, user_id, "active")
-        habit_logs_rows = db.execute("SELECT habit_logs.habit_id FROM habit_logs JOIN habits ON habits.id = habit_logs.habit_id WHERE habits.user_id = ? AND habit_logs.date = ?"
-                                ,user_id, today_date)
-        goal_rows = db.execute("SELECT name, id FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
-        todos = db.execute("SELECT id, content, is_done FROM todos WHERE user_id = ? AND date = ?"
-                            , user_id, today_date)
+
+        habits = db.execute("SELECT habits.name, habits.id, habits.goal_id FROM habits JOIN habit_days ON habit_days.habit_id = habits.id WHERE  habits.user_id = ? AND habit_days.weekday = ? AND (habits.goal_id IS NULL OR habits.goal_id IN (SELECT id FROM goals WHERE user_id = ? AND status = ?))", user_id, weekday_number, user_id, "active")
+        habit_logs_rows = db.execute(
+            "SELECT habit_logs.habit_id FROM habit_logs JOIN habits ON habits.id = habit_logs.habit_id WHERE habits.user_id = ? AND habit_logs.date = ?", user_id, today_date)
+        goal_rows = db.execute(
+            "SELECT name, id FROM goals WHERE user_id = ? AND status = ?", user_id, "active")
+        todos = db.execute(
+            "SELECT id, content, is_done FROM todos WHERE user_id = ? AND date = ?", user_id, today_date)
         habit_logs = [row["habit_id"] for row in habit_logs_rows]
         goals = {row["id"]: row["name"] for row in goal_rows}
-        
+
         return render_template("today.html", habits=habits, habit_logs=habit_logs, goals=goals, todos=todos, today_date=today_date)
+
 
 @app.route("/profile", methods=["GET", "POST"])
 @login_required
@@ -468,68 +493,70 @@ def profile():
     user_id = session["user_id"]
 
     if request.method == "POST":
-        
+
         if request.form.get("logout"):
             session.clear()
             flash("Logged out successfully")
             return redirect("/login")
-        
+
         if request.form.get("change_password"):
             current = request.form.get("current_password")
             new = request.form.get("new_password")
             confirmation = request.form.get("confirmation")
-            
+
             if not current:
                 return error("Must provide your current password", 400)
             if not new:
                 return error("Must provide your new password", 400)
             if not confirmation:
                 return error("Must provide your new password confirmation", 400)
-            
+
             hash = db.execute("SELECT hash FROM users WHERE id = ?", user_id)[0]["hash"]
             if not check_password_hash(hash, current):
                 flash("Current password is incorrect")
                 return redirect("/profile")
-            
+
             if new != confirmation:
                 flash("New passwords do not match")
                 return redirect("/profile")
-            
+
             if new == current:
                 flash("New password must be different from the current password")
                 return redirect("/profile")
-            
+
             if len(new) < MIN_PASSWORD_LENGTH:
                 return error(f"Password must be at least {MIN_PASSWORD_LENGTH} characters", 400)
-            
+
             new_hash = generate_password_hash(new)
             db.execute("UPDATE users SET hash = ? WHERE id = ?", new_hash, user_id)
             flash("Password changed successfully, please log in again")
             return redirect("/login")
-        
+
         if request.form.get("delete_account"):
             password = request.form.get("password")
             hash = db.execute("SELECT hash FROM users WHERE id = ?", user_id)[0]["hash"]
-            
+
             if not password:
                 return error("Must provide your password", 400)
-            
+
             if not check_password_hash(hash, password):
                 flash("Password is incorrect")
                 return redirect("/profile")
-            
+
             db.execute("DELETE FROM users WHERE id = ?", user_id)
             session.clear()
             flash("Account deleted successfully")
             return redirect("/login")
-        
+
         return redirect("/profile")
-    
+
     else:
-        user_info = db.execute("SELECT username, name, email, created_at FROM users WHERE id = ?", user_id)[0]
+        user_info = db.execute(
+            "SELECT username, name, email, created_at FROM users WHERE id = ?", user_id)[0]
         user_info["created_at"] = utc_to_local_date(user_info["created_at"])
-        
+
         return render_template("profile.html", user_info=user_info)
+
 
 @app.route("/journal", methods=["GET"])
 @login_required
@@ -538,55 +565,57 @@ def journal():
     day = date.today()
     a_year_ago = (day - timedelta(days=JOURNAL_HISTORY_DAYS)).strftime("%Y-%m-%d")
     page = request.args.get("page")
-    
+
     if not page:
         page = 1
-    
+
     try:
         page = int(page)
     except ValueError:
         return error("Invalid page number", 400)
-    
+
     if page <= 0:
         return error("Invalid page number", 400)
-    
-    total_journals = db.execute("SELECT COUNT(*) AS total FROM journal_entries WHERE user_id = ? AND date >= ?", user_id, a_year_ago)[0]["total"]
+
+    total_journals = db.execute(
+        "SELECT COUNT(*) AS total FROM journal_entries WHERE user_id = ? AND date >= ?", user_id, a_year_ago)[0]["total"]
     total_pages = ceil(total_journals / JOURNALS_PER_PAGE)
-    
+
     if total_pages > 0:
         if page > total_pages:
             return error("Invalid page number", 400)
-    
+
     offset = (page - 1) * JOURNALS_PER_PAGE
-    
+
     journals = db.execute("SELECT content, date FROM journal_entries WHERE user_id = ? AND date >= ? ORDER BY date DESC LIMIT ? OFFSET ?",
-                            user_id, a_year_ago, JOURNALS_PER_PAGE ,offset)
+                          user_id, a_year_ago, JOURNALS_PER_PAGE, offset)
     return render_template("journal.html", journals=journals, total_pages=total_pages, page=page)
+
 
 @app.route("/report", methods=["GET"])
 @login_required
 def report():
     user_id = session["user_id"]
-    
+
     update_goal_status(db, user_id)
-    
+
     habit_rows = db.execute("SELECT habits.name AS habit_name, goals.name AS goal_name, habits.id, goals.id AS goal_id, habits.created_at AS habit_created_at FROM habits LEFT JOIN goals ON habits.goal_id = goals.id WHERE habits.user_id = ? AND (goals.id IS NULL OR goals.status = ?)",
                             user_id, "active")
     goal_rows = db.execute("SELECT id, name, deadline, created_at FROM goals WHERE user_id = ? AND status = 'active'",
-                            user_id)
-    
+                           user_id)
+
     today = date.today()
     start = today - timedelta(days=REPORT_DAYS)
     days = [start + timedelta(days=i) for i in range(REPORT_DAYS)]
-    
+
     habit_logs_rows = db.execute("SELECT * FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ?) AND date BETWEEN ? AND ?",
-                            user_id, days[0].strftime("%Y-%m-%d"), days[-1].strftime("%Y-%m-%d"))
-    
+                                 user_id, days[0].strftime("%Y-%m-%d"), days[-1].strftime("%Y-%m-%d"))
+
     habit_days = get_habit_days(db, user_id)
-    
+
     habit_week = {}
     habit_stats = {}
-        
+
     for habit in habit_rows:
         statuses = []
         scheduled = habit_days.get(habit["id"], [])
@@ -607,29 +636,31 @@ def report():
                 else:
                     statuses.append("missed")
         habit_week[habit["id"]] = statuses
-        
+
         habit_stats[habit["id"]] = {}
         for stat in ["done", "missed"]:
             habit_stats[habit["id"]][stat] = statuses.count(stat)
-        
-        habit_stats[habit["id"]]["expected"] = habit_stats[habit["id"]]["done"] + habit_stats[habit["id"]]["missed"]
-        
+
+        habit_stats[habit["id"]]["expected"] = habit_stats[habit["id"]
+                                                           ]["done"] + habit_stats[habit["id"]]["missed"]
+
         if habit_stats[habit["id"]]["expected"] > 0:
-            habit_stats[habit["id"]]["percent"] = round(habit_stats[habit["id"]]["done"] / habit_stats[habit["id"]]["expected"] * 100)
+            habit_stats[habit["id"]]["percent"] = round(
+                habit_stats[habit["id"]]["done"] / habit_stats[habit["id"]]["expected"] * 100)
         else:
             habit_stats[habit["id"]]["percent"] = 0
-    
+
     goal_stats = {}
-    
+
     for goal in goal_rows:
         goal_stats[goal["id"]] = {}
         deadline = datetime.strptime(goal["deadline"], "%Y-%m-%d").date()
         goal_stats[goal["id"]]["days_left"] = (deadline - today).days
-    
+
     goal_habits = get_goal_habits(habit_rows)
-    
+
     goal_progress = calculate_goal_progress(db, user_id)
-    
+
     return render_template("report.html", habit_rows=habit_rows, habit_days=habit_days, habit_week=habit_week, habit_stats=habit_stats,
-                            goal_rows=goal_rows, goal_stats=goal_stats, goal_habits=goal_habits, goal_progress=goal_progress,
-                            days=days, day_abbr=day_abbr)
+                           goal_rows=goal_rows, goal_stats=goal_stats, goal_habits=goal_habits, goal_progress=goal_progress,
+                           days=days, day_abbr=day_abbr)

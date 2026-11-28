@@ -1228,6 +1228,7 @@ body {
 
 /* screens up to 800px wide: header wraps, side-by-side columns stack */
 @media (max-width: 800px) {
+
     /* header: site name on the left, burger button on the right */
     .site-header {
         flex-wrap: wrap;

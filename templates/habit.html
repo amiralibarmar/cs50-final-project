@@ -19,30 +19,30 @@
                 </thead>
                 <tbody>
                     {% for row in rows %}
-                    <tr>
-                        <td>
-                            {{ row["habit_name"] }}
-                        </td>
+                        <tr>
+                            <td>
+                                {{ row["habit_name"] }}
+                            </td>
 
-                        <td>
-                            {% if row["goal_name"] %}
-                                <span class="tag">{{ row["goal_name"] }}</span>
-                            {% else %}
-                                <span class="no-goal">None</span>
-                            {% endif %}
+                            <td>
+                                {% if row["goal_name"] %}
+                                    <span class="tag">{{ row["goal_name"] }}</span>
+                                {% else %}
+                                    <span class="no-goal">None</span>
+                                {% endif %}
 
-                        </td>
+                            </td>
 
-                        <td class="weekday-cell">
-                            {% for day in habit_days[row['id']] %}
-                            <span class="day-badge">{{ day_names[day] }}</span>
-                            {% endfor %}
-                        </td>
+                            <td class="weekday-cell">
+                                {% for day in habit_days[row['id']] %}
+                                    <span class="day-badge">{{ day_names[day] }}</span>
+                                {% endfor %}
+                            </td>
 
-                        <td>
-                            <button type="button" class="btn btn-danger remove-button" data-habit-id="{{ row['id'] }}">Remove</button>
-                        </td>
-                    </tr>
+                            <td>
+                                <button type="button" class="btn btn-danger remove-button" data-habit-id="{{ row['id'] }}">Remove</button>
+                            </td>
+                        </tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -68,7 +68,7 @@
                 <select class="form-input" name="goal_id">
                     <option value="" selected>No Goal</option>
                     {% for goal in goals %}
-                    <option value="{{ goal['id'] }}">{{ goal['name'] }}</option>
+                        <option value="{{ goal['id'] }}">{{ goal['name'] }}</option>
                     {% endfor %}
                 </select>
                 <div class="weekday-picker">

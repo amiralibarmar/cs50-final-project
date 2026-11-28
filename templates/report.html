@@ -32,7 +32,7 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <div id="goals-table" class="report-card">
                 <h2>Goals</h2>
                 <table class="habit-table">
@@ -97,8 +97,8 @@
                     </tbody>
                 </table>
             </div>
-            
-            
+
+
             <div id="habits-table" class="report-card">
                 <h2>Habits</h2>
                 <table class="habit-table">
@@ -111,21 +111,21 @@
                     </thead>
                     <tbody>
                         {% for habit in habit_rows %}
-                        <tr>
-                            <td>{{ habit["habit_name"] }}</td>
-                            
-                            {% if habit["goal_name"] %}
-                            <td>{{ habit["goal_name"] }}</td>
-                            {% else %}
-                            <td>_</td>
-                            {% endif %}
-                            
-                            <td>
-                                {% for day in habit_days.get(habit["id"], []) %}
-                                {{ day_abbr[day] }}{% if not loop.last %},{% endif %}
-                                {% endfor %}
-                            </td>
-                        </tr>
+                            <tr>
+                                <td>{{ habit["habit_name"] }}</td>
+
+                                {% if habit["goal_name"] %}
+                                    <td>{{ habit["goal_name"] }}</td>
+                                {% else %}
+                                    <td>_</td>
+                                {% endif %}
+
+                                <td>
+                                    {% for day in habit_days.get(habit["id"], []) %}
+                                        {{ day_abbr[day] }}{% if not loop.last %},{% endif %}
+                                    {% endfor %}
+                                </td>
+                            </tr>
                         {% endfor %}
                     </tbody>
                 </table>
