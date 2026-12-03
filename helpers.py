@@ -100,4 +100,4 @@ def calculate_goal_progress(db, user_id):
 
 def update_goal_status(db, user_id):
     db.execute("UPDATE goals SET status = ? WHERE user_id = ? AND status = ? AND deadline < ?",
-                "inactive", user_id, "active", date.today().strftime("%Y-%m-%d"))
+               "inactive", user_id, "active", date.today().strftime("%Y-%m-%d"))
