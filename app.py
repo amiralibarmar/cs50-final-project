@@ -200,6 +200,8 @@ def habit():
 
             db.execute("DELETE FROM habits WHERE habits.id = ? AND habits.user_id = ?",
                        habit_id, user_id)
+            # AI usage: the success flash messages for habits, goals, journals and password change
+            # were written by Claude (an AI assistant), so that all messages look the same.
             flash("Habit removed successfully")
             return redirect("/habit")
 
